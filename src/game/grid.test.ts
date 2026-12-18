@@ -5,11 +5,12 @@ import {
   cellsAligned,
   cellsToWord,
   dailyKey,
+  dailyPuzzleId,
   dailyThemeIndex,
   generateGrid,
+  isDailyId,
   lineCells,
   matchWord,
-  resolvePuzzle,
 } from "./grid";
 
 describe("grilles de Mots a Plumer", () => {
@@ -65,11 +66,13 @@ describe("grilles de Mots a Plumer", () => {
   it("calcule la grille du jour et resout les identifiants", () => {
     const date = new Date(2026, 11, 15);
     expect(dailyKey(date)).toBe("2026-12-15");
+    expect(dailyPuzzleId(date)).toBe("daily-2026-12-15");
+    expect(dailyPuzzleId(new Date(2026, 11, 15, 23, 59))).toBe("daily-2026-12-15");
+    expect(isDailyId("daily-2026-12-15")).toBe(true);
+    expect(isDailyId("free-12")).toBe(false);
     const dayIndex = dailyThemeIndex(date);
     expect(dayIndex).toBeGreaterThanOrEqual(0);
     expect(dayIndex).toBeLessThan(THEMES.length);
     expect(dailyThemeIndex(date)).toBe(dayIndex);
-    expect(resolvePuzzle("free-12")).toEqual({ mode: "free", themeIndex: 2, index: 2 });
-    expect(resolvePuzzle("daily-2026-12-15", date)).toEqual({ mode: "daily", themeIndex: dayIndex, index: dayIndex });
   });
 });

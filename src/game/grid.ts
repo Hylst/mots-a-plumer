@@ -91,11 +91,12 @@ export function dailyThemeIndex(date = new Date()): number {
   return hashString(dailyKey(date)) % THEMES.length;
 }
 
-export function resolvePuzzle(id: string, date = new Date()): { mode: "daily" | "free"; themeIndex: number; index: number } {
-  if (id.startsWith("daily-")) return { mode: "daily", themeIndex: dailyThemeIndex(date), index: dailyThemeIndex(date) };
-  const raw = Number(id.replace(/^free-/, ""));
-  const index = Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) % THEMES.length : 0;
-  return { mode: "free", themeIndex: index, index };
+export function dailyPuzzleId(date = new Date()): string {
+  return `daily-${dailyKey(date)}`;
+}
+
+export function isDailyId(id: string): boolean {
+  return id.startsWith("daily-");
 }
 
 export function generateGrid(themeIndex: number, seedKey = `free-${themeIndex}`): GeneratedGrid {
@@ -199,10 +200,6 @@ export function matchWord(grid: GeneratedGrid, cells: Cell[], allowed: string[] 
   const forward = cellsToWord(grid, cells);
   const backward = [...forward].reverse().join("");
   return allowed.find((word) => word === forward || word === backward) ?? null;
-}
-
-export function sameCell(a: Cell, b: Cell): boolean {
-  return a.r === b.r && a.c === b.c;
 }
 
 export function cellKey(cell: Cell): string {
