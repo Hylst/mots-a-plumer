@@ -382,6 +382,14 @@ button {
   color: #4d3d1f;
 }
 
+.mp-training {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6c5a33;
+}
+
 .mp-overlay {
   position: fixed;
   inset: 0;

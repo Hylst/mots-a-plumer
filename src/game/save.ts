@@ -10,23 +10,36 @@ export interface CurrentPuzzle {
   themeIndex: number;
   found: string[];
   mode: "daily" | "free";
+  startedAt: number;
 }
 
 export interface SaveData {
   version: 1;
   soundEnabled: boolean;
   stats: SaveStats;
+  dailyDone: string[];
   current: CurrentPuzzle | null;
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
 
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export function defaultSave(): SaveData {
-  return { version: 1, soundEnabled: true, stats: { completed: 0, words: 0 }, current: null };
+  return { version: 1, soundEnabled: true, stats: { completed: 0, words: 0 }, dailyDone: [], current: null };
 }
 
 function count(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+function normalizeDailyDone(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const dates = new Set<string>();
+  for (const item of value) {
+    if (typeof item === "string" && DATE_KEY_PATTERN.test(item)) dates.add(item);
+  }
+  return [...dates].sort().slice(-60);
 }
 
 export function normalizeSave(raw: unknown, validWords: string[] = []): SaveData {
@@ -43,12 +56,14 @@ export function normalizeSave(raw: unknown, validWords: string[] = []): SaveData
     const foundRaw = Array.isArray(value.found) ? value.found.filter((item): item is string => typeof item === "string") : [];
     const pool = validWords.length ? new Set(validWords) : null;
     const found = [...new Set(foundRaw.filter((word) => !pool || pool.has(word)))];
-    if (id && found.length > 0) current = { id, themeIndex, found, mode };
+    const startedAt = count(value.startedAt);
+    if (id && (found.length > 0 || startedAt > 0)) current = { id, themeIndex, found, mode, startedAt };
   }
   return {
     version: 1,
     soundEnabled: typeof data.soundEnabled === "boolean" ? data.soundEnabled : true,
     stats: { completed: count(stats.completed), words: count(stats.words) },
+    dailyDone: normalizeDailyDone(data.dailyDone),
     current,
   };
 }

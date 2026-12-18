@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { generateGrid } from "../src/game/grid";
+import { dailyPuzzleId, dailyThemeIndex, generateGrid } from "../src/game/grid";
 import { clickCell, dragCells, trackErrors } from "./helpers";
 
 const dragWord = dragCells;
+
+async function finishGrid(page: import("@playwright/test").Page, placements: { cells: { r: number; c: number }[] }[]) {
+  for (const placement of placements) {
+    await dragWord(page, placement.cells);
+    await page.waitForTimeout(60);
+  }
+}
 
 test("menu, grille libre et mots trouves au glisser", async ({ page }) => {
   const tracker = await trackErrors(page);
@@ -91,6 +98,47 @@ test("navigue dans la grille aux fleches et annule avec Echap", async ({ page })
   expect(tracker.external).toEqual([]);
 });
 
+test("la grille du jour n'est comptee qu'une seule fois", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  const grid = generateGrid(dailyThemeIndex(), dailyPuzzleId());
+  await page.goto("./");
+  await page.getByRole("button", { name: "Grille du jour" }).click();
+  await finishGrid(page, grid.placements);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Total : 1 grille terminée");
+  await dialog.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  await expect(page.locator(".mp-daily-note")).toContainText("rejouer en entraînement");
+  await page.getByRole("button", { name: "Grille du jour" }).click();
+  await expect(page.locator(".mp-training")).toContainText("Entraînement");
+  await expect(page.locator(".mp-message")).toContainText("entraînement");
+  await finishGrid(page, grid.placements);
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Entraînement");
+  await dialog.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  await expect(page.getByText("Mots trouvés : 6")).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("reprend une grille libre rouverte apres rechargement", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre" }).click();
+  const lettersBefore = await page.locator(".mp-cell").evaluateAll((cells) => cells.map((cell) => cell.getAttribute("data-letter")).join(""));
+  await page.getByRole("button", { name: "Menu" }).first().click();
+  await page.reload();
+  const resume = page.getByRole("button", { name: "Reprendre la grille" });
+  await expect(resume).toBeVisible();
+  await resume.click();
+  const lettersAfter = await page.locator(".mp-cell").evaluateAll((cells) => cells.map((cell) => cell.getAttribute("data-letter")).join(""));
+  expect(lettersAfter).toBe(lettersBefore);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
 test("mobile 320 x 568 : pas de debordement et cases confortables", async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
@@ -123,3 +171,73 @@ test("mobile 320 x 568 : pas de debordement et cases confortables", async ({ bro
   expect(tracker.external).toEqual([]);
   await context.close();
 });
+
+const LAYOUT_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 900, height: 500 },
+  { width: 1280, height: 900 },
+  { width: 1440, height: 900 },
+  { width: 568, height: 320 },
+];
+
+for (const viewport of LAYOUT_VIEWPORTS) {
+  test(`mise en page ${viewport.width} x ${viewport.height}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      viewport,
+      hasTouch: viewport.width <= 900,
+    });
+    const page = await context.newPage();
+    const tracker = await trackErrors(page);
+    await page.goto("./");
+    const menu = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+    expect(menu.scroll).toBeLessThanOrEqual(menu.inner + 1);
+    await page.getByRole("button", { name: "Partie libre" }).click();
+    const layout = await page.evaluate(() => {
+      const grid = document.querySelector(".mp-grid")!.getBoundingClientRect();
+      const message = document.querySelector(".mp-message")!.getBoundingClientRect();
+      const cell = document.querySelector(".mp-cell")!.getBoundingClientRect();
+      const game = document.querySelector(".mp-game") as HTMLElement;
+      return {
+        scroll: document.documentElement.scrollWidth,
+        inner: window.innerWidth,
+        innerHeight: window.innerHeight,
+        gridTop: grid.top,
+        gridBottom: grid.bottom,
+        gridWidth: grid.width,
+        gridHeight: grid.height,
+        messageTop: message.top,
+        messageBottom: message.bottom,
+        cellWidth: cell.width,
+        cellHeight: cell.height,
+        gameOverflowY: getComputedStyle(game).overflowY,
+      };
+    });
+    expect(layout.scroll).toBeLessThanOrEqual(layout.inner + 1);
+    expect(Math.abs(layout.gridWidth - layout.gridHeight)).toBeLessThanOrEqual(1.5);
+    if (viewport.height <= 360) {
+      expect(layout.gridWidth).toBeGreaterThanOrEqual(308);
+      expect(["auto", "scroll"]).toContain(layout.gameOverflowY);
+      await page.locator(".mp-message").scrollIntoViewIfNeeded();
+      const visible = await page.locator(".mp-message").evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= window.innerHeight + 1;
+      });
+      expect(visible).toBe(true);
+    } else {
+      expect(layout.gridTop).toBeGreaterThanOrEqual(0);
+      expect(layout.gridBottom).toBeLessThanOrEqual(layout.innerHeight + 1);
+      expect(layout.messageTop).toBeGreaterThanOrEqual(0);
+      expect(layout.messageBottom).toBeLessThanOrEqual(layout.innerHeight + 1);
+    }
+    if ((viewport.width === 844 && viewport.height === 390) || (viewport.width === 900 && viewport.height === 500)) {
+      expect(layout.cellWidth).toBeGreaterThanOrEqual(44);
+      expect(layout.cellHeight).toBeGreaterThanOrEqual(44);
+    }
+    expect(tracker.errors).toEqual([]);
+    expect(tracker.external).toEqual([]);
+    await context.close();
+  });
+}

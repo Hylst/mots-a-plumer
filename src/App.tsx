@@ -5,8 +5,10 @@ import {
   THEMES,
   cellKey,
   dailyKey,
+  dailyPuzzleId,
   dailyThemeIndex,
   generateGrid,
+  isDailyId,
   lineCells,
   matchWord,
   type Cell,
@@ -39,6 +41,7 @@ export default function App() {
   const [grid, setGrid] = useState<GeneratedGrid | null>(null);
   const [puzzleId, setPuzzleId] = useState("");
   const [mode, setMode] = useState<"daily" | "free">("free");
+  const [training, setTraining] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const foundRef = useRef<string[]>([]);
   const [selection, setSelection] = useState<Cell[]>([]);
@@ -107,9 +110,22 @@ export default function App() {
       const generated = generateGrid(themeIndex, id);
       const saved = saveRef.current.current && saveRef.current.current.id === id ? saveRef.current.current : null;
       const validFound = saved ? saved.found.filter((word) => generated.words.includes(word)) : [];
+      const startedAt = saved && saved.startedAt > 0 ? saved.startedAt : Date.now();
+      const dailyDate = isDailyId(id) ? id.slice("daily-".length) : null;
+      const isTraining = nextMode === "daily" && dailyDate !== null && saveRef.current.dailyDone.includes(dailyDate);
+      const base = normalizeSave(saveRef.current);
+      const current: CurrentPuzzle = {
+        id,
+        themeIndex: generated.themeIndex,
+        found: validFound,
+        mode: nextMode,
+        startedAt,
+      };
+      applySave({ ...base, current });
       setGrid(generated);
       setPuzzleId(id);
       setMode(nextMode);
+      setTraining(isTraining);
       setFound(validFound);
       foundRef.current = validFound;
       setSelection([]);
@@ -117,16 +133,19 @@ export default function App() {
       setFocusCell({ r: 0, c: 0 });
       setHintCells([]);
       setCompleted(false);
-      setMessage(`${generated.theme.title} : trouvez les ${generated.words.length} mots`);
+      setMessage(
+        isTraining
+          ? `${generated.theme.title} : entraînement, trouvez les ${generated.words.length} mots`
+          : `${generated.theme.title} : trouvez les ${generated.words.length} mots`,
+      );
       setScreen("playing");
       audioRef.current?.click();
     },
-    [],
+    [applySave],
   );
 
   const startDaily = () => {
-    const id = `daily-${dailyKey()}`;
-    startPuzzle(id, "daily", dailyThemeIndex());
+    startPuzzle(dailyPuzzleId(), "daily", dailyThemeIndex());
   };
 
   const startFree = (index = 0) => {
@@ -170,22 +189,39 @@ export default function App() {
       setFound(nextFound);
       const complete = nextFound.length === currentGrid.words.length;
       const base = normalizeSave(saveRef.current);
-      const stats = { ...base.stats, words: base.stats.words + 1, completed: base.stats.completed + (complete ? 1 : 0) };
-      const current: CurrentPuzzle | null = complete
-        ? null
-        : { id: puzzleId, themeIndex: currentGrid.themeIndex, found: nextFound, mode };
-      applySave({ ...base, stats, current });
+      const dailyDate = isDailyId(puzzleId) ? puzzleId.slice("daily-".length) : null;
+      const alreadyCounted = mode === "daily" && dailyDate !== null && base.dailyDone.includes(dailyDate);
+      const counted = !training && !alreadyCounted;
+      const previous = base.current && base.current.id === puzzleId ? base.current : null;
+      const startedAt = previous && previous.startedAt > 0 ? previous.startedAt : Date.now();
       if (complete) {
+        const stats = counted
+          ? { ...base.stats, words: base.stats.words + 1, completed: base.stats.completed + 1 }
+          : base.stats;
+        const dailyDone =
+          counted && mode === "daily" && dailyDate !== null
+            ? [...new Set([...base.dailyDone, dailyDate])].sort().slice(-60)
+            : base.dailyDone;
+        applySave({ ...base, stats, dailyDone, current: null });
         setCompleted(true);
         setMessage("Grille terminée ! Tous les mots sont trouvés.");
         setPendingStart(null);
         audioRef.current?.complete();
       } else {
+        const stats = counted ? { ...base.stats, words: base.stats.words + 1 } : base.stats;
+        const current: CurrentPuzzle = {
+          id: puzzleId,
+          themeIndex: currentGrid.themeIndex,
+          found: nextFound,
+          mode,
+          startedAt,
+        };
+        applySave({ ...base, stats, current });
         setMessage(`Mot trouvé : ${word}`);
         audioRef.current?.found();
       }
     },
-    [applySave, grid, mode, puzzleId],
+    [applySave, grid, mode, puzzleId, training],
   );
 
   const finalizeSelection = useCallback(
@@ -370,6 +406,7 @@ export default function App() {
 
   if (screen === "menu") {
     const dailyTheme = THEMES[dailyThemeIndex()];
+    const dailyDoneToday = save.dailyDone.includes(dailyKey());
     return (
       <main className="mp-app mp-menu">
         <header className="mp-head">
@@ -395,7 +432,10 @@ export default function App() {
             </button>
           )}
         </div>
-        <p className="mp-daily-note">Aujourd'hui : {dailyTheme.title}</p>
+        <p className="mp-daily-note">
+          Aujourd'hui : {dailyTheme.title}
+          {dailyDoneToday ? " (grille terminée, rejouer en entraînement)" : ""}
+        </p>
         <section className="mp-menu-meta" aria-label="Statistiques et options">
           <div className="mp-stats">
             <span>Grilles terminées : {save.stats.completed}</span>
@@ -510,6 +550,7 @@ export default function App() {
           <p className="mp-message" role="status" aria-live="polite">
             {message}
           </p>
+          {training && <p className="mp-training">Entraînement : statistiques non comptées</p>}
         </div>
       </div>
 
@@ -526,8 +567,12 @@ export default function App() {
             <p className="mp-kicker">{currentGrid.theme.title}</p>
             <h2 id="mp-end-title">Grille terminée !</h2>
             <p id="mp-end-desc" className="mp-overlay-text">
-              Les {currentGrid.words.length} mots sont plumés. Total : {save.stats.completed} grille
-              {save.stats.completed > 1 ? "s" : ""} terminée{save.stats.completed > 1 ? "s" : ""}.
+              Les {currentGrid.words.length} mots sont plumés.{" "}
+              {training
+                ? "Entraînement : les statistiques ne changent pas."
+                : `Total : ${save.stats.completed} grille${save.stats.completed > 1 ? "s" : ""} terminée${
+                    save.stats.completed > 1 ? "s" : ""
+                  }.`}
             </p>
             <div className="mp-actions">
               {mode === "free" ? (
