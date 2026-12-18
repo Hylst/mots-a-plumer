@@ -45,6 +45,11 @@ for (const viewport of VIEWPORTS) {
       await page.goto("./");
       const menu = await new AxeBuilder({ page }).analyze();
       expect(menu.violations).toEqual([]);
+      await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+      const emptyWordbook = await new AxeBuilder({ page }).analyze();
+      expect(emptyWordbook.violations).toEqual([]);
+      await page.getByRole("button", { name: "Retour", exact: true }).click();
       await openFreePicker(page);
       const picker = await new AxeBuilder({ page }).analyze();
       expect(picker.violations).toEqual([]);
@@ -57,6 +62,11 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
       const dialog = await new AxeBuilder({ page }).analyze();
       expect(dialog.violations).toEqual([]);
+      await page.getByRole("dialog", { name: "Grille terminée" }).getByRole("button", { name: "Menu" }).click();
+      await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+      const filledWordbook = await new AxeBuilder({ page }).analyze();
+      expect(filledWordbook.violations).toEqual([]);
       expect(tracker.errors).toEqual([]);
       expect(tracker.external).toEqual([]);
     });

@@ -16,3 +16,42 @@ test("la definition s'affiche quand un mot est trouve", async ({ page }) => {
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });
+
+test("le carnet de mots affiche les definitions decouvertes et persiste", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Moyen");
+  const placements = await findPlacementsInDom(page);
+  const placement = placements[0];
+  const theme = THEMES.find((item) => item.title === "Le potager");
+  if (!theme) throw new Error("theme absent");
+  const definition = definitionOf(theme, placement.word);
+  const otherWord = theme.words.find(
+    (word) => word !== placement.word && !placements.some((item) => item.word === word),
+  );
+  if (!otherWord) throw new Error("mot non trouve absent");
+  const otherDefinition = definitionOf(theme, otherWord);
+  await dragPlacement(page, placement);
+  await expect(page.locator(".mp-message")).toContainText(definition);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  await expect(page.getByTestId("wordbook-total")).toHaveText("1 mot découvert sur 120");
+  const entry = page.locator(`.mp-wordbook-entry[data-word="${placement.word}"]`);
+  await expect(entry).toContainText(placement.word);
+  await expect(entry).toContainText(definition);
+  await expect(page.locator(".mp-wordbook").getByText(otherDefinition)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retour", exact: true })).toBeFocused();
+  await page.reload();
+  await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await expect(page.locator(`.mp-wordbook-entry[data-word="${placement.word}"]`)).toContainText(definition);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Carnet de mots", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Carnet de mots", exact: true })).toBeFocused();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});

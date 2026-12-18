@@ -4,6 +4,7 @@ import { EndDialog, type GameResult } from "./components/EndDialog";
 import { GameScreen } from "./components/GameScreen";
 import { MenuScreen } from "./components/MenuScreen";
 import { ThemePicker } from "./components/ThemePicker";
+import { WordBookScreen } from "./components/WordBookScreen";
 import { MotsAudio } from "./game/audio";
 import { definitionOf } from "./game/content";
 import {
@@ -30,7 +31,7 @@ import {
 import { loadSave, normalizeSave, persistSave, type CurrentPuzzle, type SaveData } from "./game/save";
 import "./game.css";
 
-type Screen = "menu" | "themes" | "playing";
+type Screen = "menu" | "themes" | "playing" | "wordbook";
 
 interface ActiveGame {
   grid: GeneratedGrid;
@@ -93,7 +94,10 @@ export default function App() {
   const gridRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuPrimaryRef = useRef<HTMLButtonElement>(null);
+  const menuWordBookRef = useRef<HTMLButtonElement>(null);
+  const wordbookReturnRef = useRef<"menu" | "end">("menu");
   const focusMenuRef = useRef(false);
+  const focusWordBookRef = useRef(false);
   const focusGridRef = useRef(false);
   const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const pointerRef = useRef<{ id: number; start: Cell } | null>(null);
@@ -238,6 +242,29 @@ export default function App() {
       menuPrimaryRef.current?.focus();
     }
   }, [screen]);
+
+  useEffect(() => {
+    if (screen === "menu" && focusWordBookRef.current) {
+      focusWordBookRef.current = false;
+      menuWordBookRef.current?.focus();
+    }
+  }, [screen]);
+
+  const openWordBookFromMenu = () => {
+    audioRef.current?.click();
+    wordbookReturnRef.current = "menu";
+    setScreen("wordbook");
+  };
+
+  const closeWordBook = useCallback(() => {
+    audioRef.current?.click();
+    if (wordbookReturnRef.current === "end") {
+      setScreen("playing");
+      return;
+    }
+    focusWordBookRef.current = true;
+    setScreen("menu");
+  }, []);
 
   const toggleSound = () => {
     const next = normalizeSave({ ...saveRef.current, soundEnabled: !saveRef.current.soundEnabled });
@@ -641,12 +668,18 @@ export default function App() {
         menuAlert={menuAlert}
         soundLabel={soundLabel}
         menuPrimaryRef={menuPrimaryRef}
+        menuWordBookRef={menuWordBookRef}
         onDaily={startDaily}
         onFree={openThemes}
         onResume={resumePuzzle}
         onToggleSound={toggleSound}
+        onWordBook={openWordBookFromMenu}
       />
     );
+  }
+
+  if (screen === "wordbook") {
+    return <WordBookScreen save={save} onBack={closeWordBook} />;
   }
 
   if (screen === "themes") {

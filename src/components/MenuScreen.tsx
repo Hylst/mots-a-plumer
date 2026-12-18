@@ -11,10 +11,12 @@ interface MenuScreenProps {
   menuAlert: string;
   soundLabel: string;
   menuPrimaryRef: RefObject<HTMLButtonElement | null>;
+  menuWordBookRef: RefObject<HTMLButtonElement | null>;
   onDaily: () => void;
   onFree: () => void;
   onResume: () => void;
   onToggleSound: () => void;
+  onWordBook: () => void;
 }
 
 export function MenuScreen({
@@ -25,10 +27,12 @@ export function MenuScreen({
   menuAlert,
   soundLabel,
   menuPrimaryRef,
+  menuWordBookRef,
   onDaily,
   onFree,
   onResume,
   onToggleSound,
+  onWordBook,
 }: MenuScreenProps) {
   const dailyStatus = dailyDoneToday ? "Terminée aujourd'hui, rejouer en entraînement" : "À jouer aujourd'hui";
   return (
@@ -71,9 +75,14 @@ export function MenuScreen({
         </p>
       )}
       <StatsSummary save={save} todayKey={todayKey} />
-      <button type="button" className="mp-btn small" onClick={onToggleSound}>
-        {soundLabel}
-      </button>
+      <div className="mp-menu-tools">
+        <button type="button" className="mp-btn small" onClick={onToggleSound}>
+          {soundLabel}
+        </button>
+        <button ref={menuWordBookRef} type="button" className="mp-btn small" onClick={onWordBook}>
+          Carnet de mots
+        </button>
+      </div>
       <TrophyList unlocked={save.achievements} />
       <footer className="mp-credit">
         Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA.
