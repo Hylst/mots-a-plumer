@@ -471,7 +471,7 @@ button {
     width: auto;
   }
   .mp-grid {
-    width: min(calc(100dvh - 70px), calc(100vw - 250px), 476px);
+    width: max(308px, min(calc(100dvh - 60px), calc(100vw - 250px), 476px));
   }
   .mp-side {
     width: min(240px, 40vw);
@@ -501,6 +501,23 @@ button {
   .mp-grid {
     width: 308px;
     min-width: 308px;
+  }
+}
+
+@media (max-height: 360px) and (max-width: 540px) {
+  .mp-play {
+    flex-direction: column;
+  }
+  .mp-side {
+    width: 100%;
+    max-width: 476px;
+    align-items: center;
+  }
+  .mp-words {
+    justify-content: center;
+  }
+  .mp-message {
+    text-align: center;
   }
 }
 

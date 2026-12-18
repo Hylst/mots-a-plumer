@@ -22,8 +22,8 @@ Indice désigne le début d'un mot encore caché.
   même sans mot trouvé.
 
 La mise en page s'adapte au téléphone en portrait comme en paysage, aux
-fenêtres basses et au grand écran. Le dialogue de fin piège le focus et
-Échap ramène au menu.
+fenêtres basses jusqu'à 320 x 240 et au grand écran. Le dialogue de fin piège
+le focus et Échap ramène au menu.
 
 ## Sauvegarde
 

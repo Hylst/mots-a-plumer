@@ -1,16 +1,23 @@
-import type { Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { generateGrid } from "../src/game/grid";
 
 export async function trackErrors(page: Page) {
   const errors: string[] = [];
   const external: string[] = [];
+  const baseURL = test.info().project.use.baseURL;
+  const allowedOrigin = baseURL ? new URL(baseURL).origin : "http://127.0.0.1:4175";
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("request", (request) => {
     const url = request.url();
-    if (/^https?:/i.test(url) && !url.startsWith("http://127.0.0.1:4175/")) external.push(url);
+    if (!/^https?:/i.test(url)) return;
+    try {
+      if (new URL(url).origin !== allowedOrigin) external.push(url);
+    } catch {
+      external.push(url);
+    }
   });
   return { errors, external };
 }

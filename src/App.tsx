@@ -425,8 +425,8 @@ export default function App() {
         </header>
         <p className="mp-intro">
           Sept cases sur sept, six mots cachés dans tous les sens et une plume pour les attraper.
-          Glissez du doigt d'une lettre à l'autre pour tracer un mot, ou touchez le début puis la fin
-          au clavier.
+          Glissez du doigt d'une lettre à l'autre pour tracer un mot, ou touchez le début puis la fin,
+          au doigt comme au clavier.
         </p>
         <div className="mp-actions">
           <button ref={menuPrimaryRef} type="button" className="mp-btn primary" onClick={startDaily}>

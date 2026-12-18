@@ -23,6 +23,21 @@ describe("sauvegarde de Mots a Plumer", () => {
     expect(normalizeSave({ soundEnabled: "oui", stats: { completed: -3, words: "x" }, current: 4 })).toEqual(defaultSave());
   });
 
+  it("migre une sauvegarde 1.0.0 sans dailyDone ni startedAt", () => {
+    const save = normalizeSave(
+      {
+        version: 1,
+        soundEnabled: true,
+        stats: { completed: 3, words: 18 },
+        current: { id: "free-0", themeIndex: 0, found: ["RADIS"], mode: "free" },
+      },
+      ["RADIS", "CAROTTE"],
+    );
+    expect(save.dailyDone).toEqual([]);
+    expect(save.stats).toEqual({ completed: 3, words: 18 });
+    expect(save.current).toEqual({ id: "free-0", themeIndex: 0, found: ["RADIS"], mode: "free", startedAt: 0 });
+  });
+
   it("filtre les mots inconnus et garde une grille en cours valide", () => {
     const save = normalizeSave(
       {

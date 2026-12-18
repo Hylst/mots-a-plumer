@@ -62,6 +62,7 @@ test("termine une grille et propose la suivante", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
   await page.getByRole("button", { name: "Grille suivante" }).click();
   await expect(page.locator(".mp-game-title p")).toContainText("poulailler");
+  await expect(page.locator('.mp-cell[data-row="0"][data-col="0"]')).toBeFocused();
   await page.getByRole("button", { name: "Menu" }).first().click();
   await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
   expect(tracker.errors).toEqual([]);
@@ -175,11 +176,14 @@ test("mobile 320 x 568 : pas de debordement et cases confortables", async ({ bro
 const LAYOUT_VIEWPORTS = [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
+  { width: 667, height: 375 },
   { width: 844, height: 390 },
   { width: 900, height: 500 },
   { width: 1280, height: 900 },
   { width: 1440, height: 900 },
   { width: 568, height: 320 },
+  { width: 480, height: 320 },
+  { width: 320, height: 240 },
 ];
 
 for (const viewport of LAYOUT_VIEWPORTS) {
@@ -197,6 +201,7 @@ for (const viewport of LAYOUT_VIEWPORTS) {
     await page.getByRole("button", { name: "Partie libre" }).click();
     const layout = await page.evaluate(() => {
       const grid = document.querySelector(".mp-grid")!.getBoundingClientRect();
+      const side = document.querySelector(".mp-side")!.getBoundingClientRect();
       const message = document.querySelector(".mp-message")!.getBoundingClientRect();
       const cell = document.querySelector(".mp-cell")!.getBoundingClientRect();
       const game = document.querySelector(".mp-game") as HTMLElement;
@@ -206,8 +211,12 @@ for (const viewport of LAYOUT_VIEWPORTS) {
         innerHeight: window.innerHeight,
         gridTop: grid.top,
         gridBottom: grid.bottom,
+        gridLeft: grid.left,
+        gridRight: grid.right,
         gridWidth: grid.width,
         gridHeight: grid.height,
+        sideLeft: side.left,
+        sideRight: side.right,
         messageTop: message.top,
         messageBottom: message.bottom,
         cellWidth: cell.width,
@@ -216,7 +225,15 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       };
     });
     expect(layout.scroll).toBeLessThanOrEqual(layout.inner + 1);
+    expect(layout.gridLeft).toBeGreaterThanOrEqual(-0.5);
+    expect(layout.gridRight).toBeLessThanOrEqual(layout.inner + 0.5);
+    expect(layout.sideLeft).toBeGreaterThanOrEqual(-0.5);
+    expect(layout.sideRight).toBeLessThanOrEqual(layout.inner + 0.5);
     expect(Math.abs(layout.gridWidth - layout.gridHeight)).toBeLessThanOrEqual(1.5);
+    if (viewport.width > viewport.height) {
+      expect(layout.cellWidth).toBeGreaterThanOrEqual(44);
+      expect(layout.cellHeight).toBeGreaterThanOrEqual(44);
+    }
     if (viewport.height <= 360) {
       expect(layout.gridWidth).toBeGreaterThanOrEqual(308);
       expect(["auto", "scroll"]).toContain(layout.gameOverflowY);
@@ -231,10 +248,6 @@ for (const viewport of LAYOUT_VIEWPORTS) {
       expect(layout.gridBottom).toBeLessThanOrEqual(layout.innerHeight + 1);
       expect(layout.messageTop).toBeGreaterThanOrEqual(0);
       expect(layout.messageBottom).toBeLessThanOrEqual(layout.innerHeight + 1);
-    }
-    if ((viewport.width === 844 && viewport.height === 390) || (viewport.width === 900 && viewport.height === 500)) {
-      expect(layout.cellWidth).toBeGreaterThanOrEqual(44);
-      expect(layout.cellHeight).toBeGreaterThanOrEqual(44);
     }
     expect(tracker.errors).toEqual([]);
     expect(tracker.external).toEqual([]);

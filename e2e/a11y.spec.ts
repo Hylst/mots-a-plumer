@@ -22,6 +22,12 @@ test("le dialogue de fin piege le focus et Echap revient au menu", async ({ page
       return Boolean(panel && document.activeElement && panel.contains(document.activeElement));
     });
   expect(await focusInDialog()).toBe(true);
+  const primary = dialog.getByRole("button", { name: "Grille suivante" });
+  await expect(primary).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Menu" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(primary).toBeFocused();
   for (let i = 0; i < 4; i += 1) {
     await page.keyboard.press("Tab");
     expect(await focusInDialog()).toBe(true);
