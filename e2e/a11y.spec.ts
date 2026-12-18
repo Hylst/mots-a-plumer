@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { completeGrid, startFree, trackErrors } from "./helpers";
+import { chooseThemeAndPlay, completeGrid, openFreePicker, startFree, trackErrors } from "./helpers";
 
 const VIEWPORTS = [
   { width: 320, height: 568 },
@@ -45,7 +45,12 @@ for (const viewport of VIEWPORTS) {
       await page.goto("./");
       const menu = await new AxeBuilder({ page }).analyze();
       expect(menu.violations).toEqual([]);
-      await startFree(page);
+      await openFreePicker(page);
+      const picker = await new AxeBuilder({ page }).analyze();
+      expect(picker.violations).toEqual([]);
+      await chooseThemeAndPlay(page, "Le potager", "Moyen");
+      await page.getByRole("button", { name: /^Indice/ }).click();
+      await expect(page.locator(".mp-cell.hint")).toHaveCount(1);
       const game = await new AxeBuilder({ page }).analyze();
       expect(game.violations).toEqual([]);
       await completeGrid(page);

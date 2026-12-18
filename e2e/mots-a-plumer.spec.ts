@@ -117,8 +117,12 @@ test("la grille du jour n'est comptee qu'une seule fois", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Grille terminée" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Total : 1 grille terminée");
+  await expect(dialog).toContainText("Série : 1 jour");
   await dialog.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  await expect(page.getByText("Série : 1 jour", { exact: true })).toBeVisible();
+  await expect(page.locator('.mp-day[data-today="true"]')).toHaveAttribute("data-done", "true");
+  await expect(page.locator('.mp-trophy[data-achievement="first-grid"]')).toHaveAttribute("data-unlocked", "true");
   await expect(page.locator(".mp-daily-note")).toContainText("rejouer en entraînement");
   await page.getByRole("button", { name: "Grille du jour" }).click();
   await expect(page.locator(".mp-training")).toContainText("Entraînement");
@@ -129,6 +133,182 @@ test("la grille du jour n'est comptee qu'une seule fois", async ({ page }) => {
   await dialog.getByRole("button", { name: "Menu" }).click();
   await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
   await expect(page.getByText("Mots trouvés : 6")).toBeVisible();
+  await expect(page.getByText("Série : 1 jour", { exact: true })).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("propose une grille 8 par 8 en difficile avec un seul indice", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "La forêt", "Difficile");
+  await expect(page.locator(".mp-game-title p")).toContainText("La forêt");
+  await expect(page.locator(".mp-game-title p")).toContainText("Difficile");
+  await expect(page.locator(".mp-grid")).toHaveAttribute("data-size", "8");
+  await expect(page.locator(".mp-cell")).toHaveCount(64);
+  await expect(page.locator(".mp-word")).toHaveCount(8);
+  await expect(page.getByTestId("found-count")).toContainText("0 / 8");
+  const hint = page.getByRole("button", { name: "Indice (1)" });
+  await expect(hint).toBeVisible();
+  await expect(hint).toBeEnabled();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("compte les indices jusqu'a zero et affiche la direction", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Moyen");
+  const hintTwo = page.getByRole("button", { name: "Indice (2)" });
+  await expect(hintTwo).toBeEnabled();
+  await hintTwo.click();
+  await expect(page.locator(".mp-message")).toContainText("Indice : le mot commence en ligne");
+  await expect(page.locator(".mp-message")).toContainText(
+    /vers (la droite|la gauche|le bas|le haut|le bas à droite|le bas à gauche|le haut à droite|le haut à gauche)/,
+  );
+  await expect(page.locator(".mp-cell.hint")).toHaveCount(1);
+  const hintOne = page.getByRole("button", { name: "Indice (1)" });
+  await expect(hintOne).toBeEnabled();
+  await hintOne.click();
+  const hintZero = page.getByRole("button", { name: "Indice (0)" });
+  await expect(hintZero).toBeVisible();
+  await expect(hintZero).toBeDisabled();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("change la graine libre a chaque partie", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Moyen");
+  const first = await readGridLetters(page);
+  expect(first).toHaveLength(49);
+  await page.getByRole("button", { name: "Menu" }).first().click();
+  await startFree(page, "Le potager", "Moyen");
+  const second = await readGridLetters(page);
+  expect(second).toHaveLength(49);
+  expect(second).not.toBe(first);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("termine une grille facile avec trois etoiles et met a jour le menu", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Facile");
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const stars = dialog.locator(".mp-result-stars");
+  await expect(stars).toHaveAttribute("aria-label", "3 étoiles sur 3");
+  await expect(stars).toContainText("★★★");
+  const stats = dialog.locator(".mp-result-stats");
+  await expect(stats).toContainText(/Temps : \d+:\d{2}/);
+  await expect(stats).toContainText("Indices : 0");
+  await expect(stats).toContainText("Erreurs : 0");
+  await expect(dialog.locator(".mp-result-trophies")).toContainText("Première plume");
+  await dialog.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  await expect(page.getByText("Mots trouvés : 6")).toBeVisible();
+  await expect(page.locator('.mp-trophy[data-achievement="first-grid"]')).toHaveAttribute("data-unlocked", "true");
+  await expect(page.locator('.mp-trophy[data-achievement="first-grid"]')).toContainText("Obtenu");
+  await expect(page.locator(".mp-day")).toHaveCount(7);
+  await expect(page.locator('.mp-day[data-today="true"]')).toHaveAttribute("data-done", "false");
+  await expect(page.getByText("Série : 0 jour", { exact: true })).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("migre une sauvegarde version 1 dans le navigateur", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "mots-a-plumer-v1",
+      JSON.stringify({
+        version: 1,
+        soundEnabled: false,
+        stats: { completed: 2, words: 9 },
+        dailyDone: [],
+        current: { id: "free-0", themeIndex: 0, found: ["RADIS"], mode: "free" },
+      }),
+    );
+  });
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Activer le son" })).toBeVisible();
+  await expect(page.getByText("Grilles terminées : 2")).toBeVisible();
+  await expect(page.getByText("Mots trouvés : 9")).toBeVisible();
+  const resume = page.getByRole("button", { name: "Reprendre la grille" });
+  await expect(resume).toBeVisible();
+  await resume.click();
+  await expect(page.locator(".mp-grid")).toBeVisible();
+  await expect(page.locator(".mp-game-title p")).toContainText("Le potager");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("reprend une partie avec sa difficulte, ses mots trouves et ses indices restants", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "La forêt", "Facile");
+  const placements = await findPlacementsInDom(page);
+  await dragPlacement(page, placements[0]);
+  await expect(page.getByTestId("found-count")).toContainText("1 / 6");
+  await page.getByRole("button", { name: "Indice (3)" }).click();
+  await expect(page.getByRole("button", { name: "Indice (2)" })).toBeVisible();
+  await page.getByRole("button", { name: "Menu" }).first().click();
+  await page.reload();
+  await page.getByRole("button", { name: "Reprendre la grille" }).click();
+  await expect(page.locator(".mp-game-title p")).toContainText("La forêt");
+  await expect(page.locator(".mp-game-title p")).toContainText("Facile");
+  await expect(page.getByTestId("found-count")).toContainText("1 / 6");
+  await expect(page.locator(`.mp-word[data-word="${placements[0].word}"]`)).toHaveAttribute("data-found", "true");
+  await expect(page.getByRole("button", { name: "Indice (2)" })).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("parcourt le choix des themes et des difficultes au clavier", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Choisir un thème" })).toBeVisible();
+  const firstTheme = page.locator(".mp-theme-card").nth(0);
+  const secondTheme = page.locator(".mp-theme-card").nth(1);
+  await expect(firstTheme).toBeFocused();
+  await expect(firstTheme).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Tab");
+  await expect(secondTheme).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(secondTheme).toHaveAttribute("aria-pressed", "true");
+  await expect(firstTheme).toHaveAttribute("aria-pressed", "false");
+  const easy = page.getByRole("button", { name: "Facile", exact: true });
+  for (let step = 0; step < 12; step += 1) {
+    if (await easy.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(easy).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(easy).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Moyen", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Moyen", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Difficile", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Retour", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  const play = page.getByRole("button", { name: "Jouer", exact: true });
+  await expect(play).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".mp-game-title p")).toContainText("Le poulailler");
+  await expect(page.locator(".mp-game-title p")).toContainText("Facile");
+  await expect(page.getByTestId("found-count")).toContainText("0 / 6");
+  await completeGrid(page);
+  await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Mots à Plumer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Grille du jour/ })).toBeFocused();
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });
