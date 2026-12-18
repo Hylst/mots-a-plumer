@@ -27,7 +27,7 @@ test("menu, grille libre et mots trouves au glisser", async ({ page }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { name: "Mots à Plumer" })).toBeVisible();
   await expect(page.getByText("Geoffroy Streit (Hylst)")).toBeVisible();
-  await expect(page.getByText("Graphismes générés par IA")).toBeVisible();
+  await expect(page.getByText("Graphismes et illustrations générés par IA")).toBeVisible();
   await page.getByRole("button", { name: "Partie libre" }).click();
   await expect(page.getByRole("heading", { name: "Choisir un thème" })).toBeVisible();
   await chooseThemeAndPlay(page, "Le potager", "Moyen");

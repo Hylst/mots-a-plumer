@@ -11,7 +11,12 @@ trace les mots au doigt, à la souris ou au clavier, avec des indices comptés
 et une direction annoncée. Une grille du jour choisie par la date, une partie
 libre à graine variable, des étoiles, une série, dix trophées et une reprise
 automatique de la grille en cours complètent le tout. Le chrono est révélé
-seulement à la fin.
+seulement à la fin. Douze thèmes illustrés réunissent cent vingt définitions
+courtes que le carnet de mots conserve au fil des parties.
+
+## Crédits
+
+Graphismes et illustrations générés par IA, sous la direction de Geoffroy Streit (Hylst).
 
 ## Stack technique
 

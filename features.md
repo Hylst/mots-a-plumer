@@ -2,7 +2,10 @@
 
 ## Version 1.2.0
 
-- [x] Dix thèmes de dix mots et trois difficultés : Facile 7 x 7 sans diagonale, Moyen 7 x 7 tous les sens, Difficile 8 x 8
+- [x] Douze thèmes illustrés de dix mots et trois difficultés : Facile 7 x 7 sans diagonale, Moyen 7 x 7 tous les sens, Difficile 8 x 8
+- [x] Cent vingt définitions courtes, affichées à la découverte d'un mot
+- [x] Carnet de mots persistant, ouvert depuis le menu ou la fin d'une grille, avec Échap et focus restitués
+- [x] Douze illustrations WebP locales 512 x 512, poids maîtrisé et vérification OCR
 - [x] Choix du thème et de la difficulté en partie libre, graine différente à chaque partie
 - [x] Générateur déterministe à retour arrière, placements dans huit directions ou lignes droites selon la difficulté
 - [x] Sélection au glisser du doigt ou de la souris, validation dans les deux sens
@@ -18,7 +21,7 @@
 - [x] Menu enrichi en portrait et en paysage, cartes de thèmes en deux colonnes au-delà de 480 px, mouvement réduit
 - [x] Sons synthétisés en Web Audio et bouton son
 - [x] Tests Vitest, 29 tests Playwright, audits axe-core sur quatre écrans et CI
-- [x] Crédits visibles et mention des graphismes générés par IA
+- [x] Crédits visibles et mention « Graphismes et illustrations générés par IA »
 
 ## Pistes
 

@@ -22,10 +22,13 @@ jour reste la même pour toute la journée. Tout est calculé hors ligne.
 - **Grille du jour** : un thème choisi par la date locale, en difficulté Moyen.
   Elle ne compte qu'une fois : la rejouer dans la journée lance un entraînement
   sans statistique.
-- **Partie libre** : choisissez parmi dix thèmes (potager, poulailler, brocante,
-  bord de mer, forêt, cuisine, grenier, montagne, marché, pluie) et trois
-  difficultés. La grille suivante enchaîne sur le thème d'après, même
-  difficulté, avec une nouvelle graine.
+- **Partie libre** : choisissez parmi douze thèmes illustrés (potager, poulailler,
+  brocante, bord de mer, forêt, cuisine, grenier, montagne, marché, pluie, verger,
+  musique) et trois difficultés. La grille suivante enchaîne sur le thème d'après,
+  même difficulté, avec une nouvelle graine.
+- **Carnet de mots** : chaque mot trouvé affiche sa définition et l'ajoute au
+  carnet, ouvert depuis le menu ou la fin d'une grille. Les cent vingt définitions
+  restent disponibles d'une partie à l'autre.
 - **Reprendre la grille** : retrouve la grille en cours dès son lancement, avec
   ses mots trouvés, ses indices, ses erreurs, sa difficulté et son temps actif,
   même sans mot trouvé.
@@ -57,9 +60,10 @@ dernières dates.
 ## Accessibilité
 
 Les commandes sont nommées, la grille se parcourt au clavier avec un seul
-arrêt de tabulation et les audits axe-core couvrent le menu enrichi, le choix
-des thèmes et des difficultés, la partie avec un indice affiché et le dialogue
-de fin sur quatre tailles d'écran. Le mouvement réduit est respecté.
+arrêt de tabulation et les audits axe-core couvrent le menu enrichi, le carnet
+de mots, le choix des thèmes et des difficultés, la partie avec un indice
+affiché et le dialogue de fin sur quatre tailles d'écran. Le mouvement réduit
+est respecté.
 
 ## Commandes
 
@@ -74,8 +78,8 @@ npm run test:e2e
 
 ## Crédits
 
-Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés
-par IA. Sons synthétisés en Web Audio.
+Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes et
+illustrations générés par IA. Sons synthétisés en Web Audio.
 
 ## Licence
 

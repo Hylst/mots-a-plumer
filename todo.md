@@ -11,6 +11,5 @@
 
 ## Améliorations futures
 
-- [ ] Nouvelles séries de grilles
 - [ ] Mode deux joueurs
 - [ ] Test sur appareils iOS et Android réels
