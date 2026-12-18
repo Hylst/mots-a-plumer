@@ -6,36 +6,60 @@ Joue sur : [games.hylst.fr/mots-a-plumer/](https://games.hylst.fr/mots-a-plumer/
 
 ## Comment jouer
 
-Une grille de sept cases sur sept cache six mots par thème, dans les huit
-directions. Glissez du doigt de la première lettre à la dernière pour
-tracer un mot, ou touchez le début puis la fin. Au clavier, tabulez jusqu'à
-la grille, déplacez-vous avec les flèches, validez avec Entrée et annulez
-avec Échap. Chaque grille est déterministe et calculée hors ligne. Le bouton
-Indice désigne le début d'un mot encore caché.
+Choisissez un thème et une difficulté, puis tracez les mots cachés du doigt,
+à la souris ou au clavier. Trois difficultés sont proposées :
 
-- **Grille du jour** : un thème choisi par la date locale. Elle ne compte
-  qu'une fois : la rejouer dans la journée lance un entraînement sans
-  statistique.
-- **Partie libre** : dix grilles thématiques à la suite (potager, poulailler,
-  brocante, bord de mer, forêt, cuisine, grenier, montagne, marché, pluie).
-- **Reprendre la grille** : retrouve la grille en cours dès son lancement,
+- **Facile** : grille de 7 cases sur 7, 6 mots, sans diagonale, 3 indices.
+- **Moyen** : grille de 7 cases sur 7, 6 mots, tous les sens, 2 indices.
+- **Difficile** : grille de 8 cases sur 8, 8 mots, tous les sens, 1 indice.
+
+Glissez du doigt de la première lettre à la dernière pour tracer un mot, ou
+touchez le début puis la fin. Au clavier, tabulez jusqu'à la grille, déplacez-vous
+avec les flèches, validez avec Entrée et annulez avec Échap. Chaque
+partie libre tire une graine différente, donc une nouvelle grille. La grille du
+jour reste la même pour toute la journée. Tout est calculé hors ligne.
+
+- **Grille du jour** : un thème choisi par la date locale, en difficulté Moyen.
+  Elle ne compte qu'une fois : la rejouer dans la journée lance un entraînement
+  sans statistique.
+- **Partie libre** : choisissez parmi dix thèmes (potager, poulailler, brocante,
+  bord de mer, forêt, cuisine, grenier, montagne, marché, pluie) et trois
+  difficultés. La grille suivante enchaîne sur le thème d'après, même
+  difficulté, avec une nouvelle graine.
+- **Reprendre la grille** : retrouve la grille en cours dès son lancement, avec
+  ses mots trouvés, ses indices, ses erreurs, sa difficulté et son temps actif,
   même sans mot trouvé.
 
-La mise en page s'adapte au téléphone en portrait comme en paysage, aux
-fenêtres basses jusqu'à 320 x 240 et au grand écran. Le dialogue de fin piège
-le focus et Échap ramène au menu.
+Le bouton Indice affiche le nombre restant, désigne la première lettre d'un mot
+non trouvé et donne sa direction. Il se désactive à zéro. Le temps est mesuré
+par segments de visibilité et révélé seulement à la fin, avec les indices
+utilisés et les erreurs. Les étoiles suivent le résultat : trois sans indice ni
+erreur, deux avec au plus un indice et deux erreurs, une sinon.
+
+## Progression
+
+Le menu affiche les grilles terminées, les mots trouvés, la série de grilles du
+jour, la meilleure série, une bande des sept derniers jours et dix trophées.
+La série ne compte que les grilles du jour, une seule fois par date ; un rejeu
+passe en entraînement et ne modifie aucune statistique. Les trophées suivent
+les grilles terminées, les étoiles, les indices, la série, les thèmes, les mots
+et les difficultés.
 
 ## Sauvegarde
 
-Les statistiques, le réglage du son, les dates de grille du jour terminées et
-la grille en cours (mots trouvés, heure de début) sont conservés localement
-dans une sauvegarde versionnée tolérante aux données abîmées.
+Les statistiques, les trophées, le réglage du son, la progression par thème,
+les grilles du jour terminées et la grille en cours (mots trouvés, indices,
+erreurs, difficulté, graine, temps actif) sont conservés localement dans une
+sauvegarde version 2, tolérante aux données abîmées. Une sauvegarde version 1
+est migrée automatiquement. L'historique des grilles du jour garde les 60
+dernières dates.
 
 ## Accessibilité
 
 Les commandes sont nommées, la grille se parcourt au clavier avec un seul
-arrêt de tabulation et les audits axe-core couvrent le menu, la partie et le
-dialogue de fin sur quatre tailles d'écran.
+arrêt de tabulation et les audits axe-core couvrent le menu enrichi, le choix
+des thèmes et des difficultés, la partie avec un indice affiché et le dialogue
+de fin sur quatre tailles d'écran. Le mouvement réduit est respecté.
 
 ## Commandes
 

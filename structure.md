@@ -4,22 +4,31 @@
 mots-a-plumer-game-development/
 ├── e2e/
 │   ├── a11y.spec.ts                 # audits axe-core, dialogue et clavier
-│   ├── helpers.ts                   # sélection, glisser et suivi des erreurs
-│   └── mots-a-plumer.spec.ts        # parcours, grille du jour, reprise, mises en page
+│   ├── helpers.ts                   # choix, glisser, placements lus dans le DOM et suivi des erreurs
+│   └── mots-a-plumer.spec.ts        # parcours, difficultés, indices, série, migration et mises en page
 ├── public/
 │   ├── apple-touch-icon.png         # icône Apple 180 x 180
 │   ├── favicon.png                  # favicon 32 x 32
 │   ├── icon.webp                    # icône menu 128 x 128
 │   └── og-image.png                 # image Open Graph 1200 x 630
 ├── src/
-│   ├── App.tsx                      # écrans, sélection au doigt et au clavier, sauvegarde
+│   ├── App.tsx                      # écrans, moteur de partie, chrono et sauvegarde
+│   ├── components/
+│   │   ├── EndDialog.tsx            # dialogue de fin et piège de focus
+│   │   ├── GameScreen.tsx           # grille, mots, indices et commandes
+│   │   ├── MenuScreen.tsx           # accueil enrichi et reprise
+│   │   ├── StatsSummary.tsx         # compteurs, série et bande des sept jours
+│   │   ├── ThemePicker.tsx          # choix du thème et de la difficulté
+│   │   └── TrophyList.tsx           # dix trophées et état
 │   ├── game/
 │   │   ├── audio.ts                 # sons synthétisés en Web Audio
-│   │   ├── grid.ts                  # thèmes, générateur déterministe et tracés
+│   │   ├── grid.ts                  # thèmes, difficultés, générateur déterministe et tracés
 │   │   ├── grid.test.ts             # tests Vitest des grilles
-│   │   ├── save.ts                  # sauvegarde locale versionnée (dailyDone, startedAt)
+│   │   ├── progress.ts              # étoiles, série, trophées et enregistrement
+│   │   ├── progress.test.ts         # tests Vitest de la progression
+│   │   ├── save.ts                  # sauvegarde locale version 2 et migration
 │   │   └── save.test.ts             # tests Vitest de la sauvegarde
-│   ├── game.css                     # styles du menu, de la grille et du paysage
+│   ├── game.css                     # styles du menu, du choix, de la grille et du paysage
 │   └── main.tsx                     # point d'entrée
 ├── index.html                       # SEO complet et icônes
 ├── package.json

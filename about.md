@@ -4,18 +4,21 @@
 
 ## Le jeu
 
-Chaque grille de sept cases sur sept contient six mots d'un thème, placés
-dans les huit directions par un générateur déterministe à retour arrière.
-Le joueur les trace au doigt ou au clavier. Une grille du jour choisie par
-la date, une partie libre de dix thèmes et une reprise automatique de la
-grille en cours complètent le tout.
+Chaque grille cache six ou huit mots d'un thème, placés dans toutes les
+directions ou sans diagonale selon la difficulté. Trois niveaux sont
+proposés : Facile en 7 x 7, Moyen en 7 x 7 et Difficile en 8 x 8. Le joueur
+trace les mots au doigt, à la souris ou au clavier, avec des indices comptés
+et une direction annoncée. Une grille du jour choisie par la date, une partie
+libre à graine variable, des étoiles, une série, dix trophées et une reprise
+automatique de la grille en cours complètent le tout. Le chrono est révélé
+seulement à la fin.
 
 ## Stack technique
 
 - React 19 + TypeScript 5.9
 - Vite 7 + vite-plugin-singlefile
 - Générateur de grilles maison déterministe, Web Audio pour les sons
-- Sauvegarde locale versionnée et défensive
+- Sauvegarde locale version 2, migrée depuis la version 1 et défensive
 
 ## Contact
 

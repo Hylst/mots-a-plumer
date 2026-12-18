@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 - 2026-12-18
+
+- Dix thèmes de dix mots et trois difficultés : Facile 7 x 7 sans diagonale et 3 indices, Moyen 7 x 7 tous les sens et 2 indices, Difficile 8 x 8 et 1 indice.
+- Choix du thème et de la difficulté en partie libre, avec une graine différente à chaque partie.
+- Indices comptés et désactivés à zéro, message avec la direction et surbrillance de la première lettre.
+- Étoiles selon les indices et les erreurs, chrono mesuré par segments de visibilité et révélé seulement à la fin.
+- Série des grilles du jour, bande des sept derniers jours, meilleure série et dix trophées.
+- Sauvegarde version 2 migrée depuis la version 1, historique de 60 grilles du jour et reprise enrichie.
+- Menu enrichi, dialogue de fin avec temps, indices, erreurs et trophées débloqués, styles du choix et mouvement réduit.
+- Tests Vitest étendus, 29 tests Playwright et audits axe-core sur le menu, le choix, la partie avec indice et la fin.
+
 ## 1.1.0 - 2026-12-18
 
 - Grille du jour comptée une seule fois par date, avec rejeu en entraînement sans statistique.
