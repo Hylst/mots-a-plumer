@@ -19,8 +19,6 @@ import "./game.css";
 
 type Screen = "menu" | "playing";
 
-const ALL_WORDS = THEMES.flatMap((theme) => theme.words);
-
 function cellsOfWord(grid: GeneratedGrid, word: string): Cell[] {
   return grid.placements.find((placement) => placement.word === word)?.cells ?? [];
 }
@@ -35,7 +33,7 @@ function computeCell(container: HTMLElement, clientX: number, clientY: number, s
 }
 
 export default function App() {
-  const [save, setSave] = useState<SaveData>(() => loadSave(undefined, ALL_WORDS));
+  const [save, setSave] = useState<SaveData>(() => loadSave());
   const saveRef = useRef(save);
   const [screen, setScreen] = useState<Screen>("menu");
   const [grid, setGrid] = useState<GeneratedGrid | null>(null);
@@ -121,14 +119,20 @@ export default function App() {
       const validFound = saved ? saved.found.filter((word) => generated.words.includes(word)) : [];
       const startedAt = saved && saved.startedAt > 0 ? saved.startedAt : Date.now();
       const dailyDate = isDailyId(id) ? id.slice("daily-".length) : null;
-      const isTraining = nextMode === "daily" && dailyDate !== null && saveRef.current.dailyDone.includes(dailyDate);
+      const isTraining = nextMode === "daily" && dailyDate !== null && saveRef.current.daily.history.some((entry) => entry.date === dailyDate);
       const base = normalizeSave(saveRef.current);
       const current: CurrentPuzzle = {
         id,
         themeIndex: generated.themeIndex,
         found: validFound,
         mode: nextMode,
+        difficulty: "medium",
+        seedKey: id,
         startedAt,
+        activeMs: saved?.activeMs ?? 0,
+        hintsUsed: saved?.hintsUsed ?? 0,
+        mistakes: saved?.mistakes ?? 0,
+        training: isTraining,
       };
       applySave({ ...base, current });
       setGrid(generated);
@@ -199,33 +203,59 @@ export default function App() {
       const complete = nextFound.length === currentGrid.words.length;
       const base = normalizeSave(saveRef.current);
       const dailyDate = isDailyId(puzzleId) ? puzzleId.slice("daily-".length) : null;
-      const alreadyCounted = mode === "daily" && dailyDate !== null && base.dailyDone.includes(dailyDate);
+      const alreadyCounted =
+        mode === "daily" && dailyDate !== null && base.daily.history.some((entry) => entry.date === dailyDate);
       const counted = !training && !alreadyCounted;
       const previous = base.current && base.current.id === puzzleId ? base.current : null;
       const startedAt = previous && previous.startedAt > 0 ? previous.startedAt : Date.now();
+      const nextCurrent = (foundWords: string[]): CurrentPuzzle => ({
+        id: puzzleId,
+        themeIndex: currentGrid.themeIndex,
+        found: foundWords,
+        mode,
+        difficulty: previous?.difficulty ?? "medium",
+        seedKey: previous?.seedKey ?? puzzleId,
+        startedAt,
+        activeMs: previous?.activeMs ?? 0,
+        hintsUsed: previous?.hintsUsed ?? 0,
+        mistakes: previous?.mistakes ?? 0,
+        training,
+      });
       if (complete) {
         const stats = counted
           ? { ...base.stats, words: base.stats.words + 1, completed: base.stats.completed + 1 }
           : base.stats;
-        const dailyDone =
-          counted && mode === "daily" && dailyDate !== null
-            ? [...new Set([...base.dailyDone, dailyDate])].sort().slice(-60)
-            : base.dailyDone;
-        applySave({ ...base, stats, dailyDone, current: null });
+        let daily = base.daily;
+        if (counted && mode === "daily" && dailyDate !== null) {
+          const history = [
+            ...base.daily.history,
+            {
+              date: dailyDate,
+              themeIndex: currentGrid.themeIndex,
+              stars: 1,
+              timeMs: previous?.activeMs ?? 0,
+              hintsUsed: previous?.hintsUsed ?? 0,
+              mistakes: previous?.mistakes ?? 0,
+            },
+          ]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .slice(-60);
+          const streak = base.daily.lastDate === dailyDate ? base.daily.streak : base.daily.streak + 1;
+          daily = {
+            lastDate: dailyDate,
+            streak,
+            bestStreak: Math.max(base.daily.bestStreak, streak),
+            history,
+          };
+        }
+        applySave({ ...base, stats, daily, current: null });
         setCompleted(true);
         setMessage("Grille terminée ! Tous les mots sont trouvés.");
         setPendingStart(null);
         audioRef.current?.complete();
       } else {
         const stats = counted ? { ...base.stats, words: base.stats.words + 1 } : base.stats;
-        const current: CurrentPuzzle = {
-          id: puzzleId,
-          themeIndex: currentGrid.themeIndex,
-          found: nextFound,
-          mode,
-          startedAt,
-        };
-        applySave({ ...base, stats, current });
+        applySave({ ...base, stats, current: nextCurrent(nextFound) });
         setMessage(`Mot trouvé : ${word}`);
         audioRef.current?.found();
       }
@@ -415,7 +445,7 @@ export default function App() {
 
   if (screen === "menu") {
     const dailyTheme = THEMES[dailyThemeIndex()];
-    const dailyDoneToday = save.dailyDone.includes(dailyKey());
+    const dailyDoneToday = save.daily.history.some((entry) => entry.date === dailyKey());
     return (
       <main className="mp-app mp-menu">
         <header className="mp-head">
