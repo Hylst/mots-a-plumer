@@ -1,3 +1,6 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { THEMES as CONTENT_THEMES, definitionOf } from "./content";
 import { THEMES } from "./grid";
@@ -87,5 +90,44 @@ describe("contenu de Mots a Plumer", () => {
     expect(CONTENT_THEMES[11].id).toBe("musique");
     expect(CONTENT_THEMES[10].words).toEqual(NEW_WORDS.verger);
     expect(CONTENT_THEMES[11].words).toEqual(NEW_WORDS.musique);
+  });
+});
+
+const THEMES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public/themes");
+
+function webpSize(buffer: Buffer): { width: number; height: number } {
+  expect(buffer.toString("ascii", 0, 4)).toBe("RIFF");
+  expect(buffer.toString("ascii", 8, 12)).toBe("WEBP");
+  const chunk = buffer.toString("ascii", 12, 16);
+  if (chunk === "VP8X") {
+    return {
+      width: 1 + (buffer[24] | (buffer[25] << 8) | (buffer[26] << 16)),
+      height: 1 + (buffer[27] | (buffer[28] << 8) | (buffer[29] << 16)),
+    };
+  }
+  if (chunk === "VP8L") {
+    expect(buffer[20]).toBe(0x2f);
+    const bits = buffer.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  if (chunk === "VP8 ") {
+    expect(buffer.toString("hex", 23, 26)).toBe("9d012a");
+    return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff };
+  }
+  throw new Error(`chunk WebP inconnu : ${chunk}`);
+}
+
+describe("illustrations des themes", () => {
+  it("fournit douze WebP 512 x 512 sous 50 Ko sans fichier orphelin", () => {
+    expect(existsSync(THEMES_DIR)).toBe(true);
+    const files = readdirSync(THEMES_DIR).sort();
+    expect(files).toEqual(CONTENT_THEMES.map((theme) => `${theme.id}.webp`).sort());
+    for (const theme of CONTENT_THEMES) {
+      expect(theme.illustration).toBe(`themes/${theme.id}.webp`);
+      const buffer = readFileSync(path.join(THEMES_DIR, `${theme.id}.webp`));
+      expect(buffer.length).toBeGreaterThan(2 * 1024);
+      expect(buffer.length).toBeLessThan(50 * 1024);
+      expect(webpSize(buffer)).toEqual({ width: 512, height: 512 });
+    }
   });
 });
