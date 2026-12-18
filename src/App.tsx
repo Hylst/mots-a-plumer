@@ -50,6 +50,7 @@ export default function App() {
   const [hintCells, setHintCells] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
   const [message, setMessage] = useState("");
+  const [menuAlert, setMenuAlert] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuPrimaryRef = useRef<HTMLButtonElement>(null);
@@ -107,7 +108,15 @@ export default function App() {
 
   const startPuzzle = useCallback(
     (id: string, nextMode: "daily" | "free", themeIndex: number) => {
-      const generated = generateGrid(themeIndex, id);
+      let generated: GeneratedGrid;
+      try {
+        generated = generateGrid(themeIndex, id);
+      } catch {
+        setMenuAlert("Impossible de préparer cette grille. Réessayez.");
+        setScreen("menu");
+        return;
+      }
+      setMenuAlert("");
       const saved = saveRef.current.current && saveRef.current.current.id === id ? saveRef.current.current : null;
       const validFound = saved ? saved.found.filter((word) => generated.words.includes(word)) : [];
       const startedAt = saved && saved.startedAt > 0 ? saved.startedAt : Date.now();
@@ -436,6 +445,11 @@ export default function App() {
           Aujourd'hui : {dailyTheme.title}
           {dailyDoneToday ? " (grille terminée, rejouer en entraînement)" : ""}
         </p>
+        {menuAlert && (
+          <p className="mp-alert" role="alert">
+            {menuAlert}
+          </p>
+        )}
         <section className="mp-menu-meta" aria-label="Statistiques et options">
           <div className="mp-stats">
             <span>Grilles terminées : {save.stats.completed}</span>

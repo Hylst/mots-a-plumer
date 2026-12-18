@@ -12,7 +12,7 @@ grille en cours complètent le tout.
 
 ## Stack technique
 
-- React 19 + TypeScript 5.9 + Tailwind CSS 4
+- React 19 + TypeScript 5.9
 - Vite 7 + vite-plugin-singlefile
 - Générateur de grilles maison déterministe, Web Audio pour les sons
 - Sauvegarde locale versionnée et défensive

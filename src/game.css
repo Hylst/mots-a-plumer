@@ -160,6 +160,17 @@ button {
   font-weight: 700;
 }
 
+.mp-alert {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #a3412f;
+  background: #fde8e2;
+  color: #7a2c1e;
+  font-weight: 700;
+  font-size: 14px;
+}
+
 .mp-menu-meta {
   display: flex;
   flex-wrap: wrap;
