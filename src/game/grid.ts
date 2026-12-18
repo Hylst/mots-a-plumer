@@ -1,8 +1,7 @@
-export interface Theme {
-  id: string;
-  title: string;
-  words: string[];
-}
+import { THEMES, type Theme } from "./content";
+
+export { THEMES } from "./content";
+export type { Theme } from "./content";
 
 export interface Cell {
   r: number;
@@ -49,59 +48,6 @@ export const DIFFICULTY_ORDER: DifficultyId[] = ["easy", "medium", "hard"];
 export function isDifficultyId(value: unknown): value is DifficultyId {
   return value === "easy" || value === "medium" || value === "hard";
 }
-
-export const THEMES: Theme[] = [
-  {
-    id: "potager",
-    title: "Le potager",
-    words: ["RADIS", "CAROTTE", "SALADE", "TOMATE", "OIGNON", "EPINARD", "POIVRON", "COURGE", "NAVET", "PIMENT"],
-  },
-  {
-    id: "poulailler",
-    title: "Le poulailler",
-    words: ["POULE", "COQ", "CANARD", "OIE", "PIGEON", "OEUF", "POUSSIN", "DINDON", "GRAIN", "PLUME"],
-  },
-  {
-    id: "brocante",
-    title: "La brocante",
-    words: ["MONTRE", "LAMPE", "CHAISE", "MIROIR", "LIVRE", "TABLE", "ARMOIRE", "CADRE", "BOUGIE", "CLE"],
-  },
-  {
-    id: "bord-de-mer",
-    title: "Le bord de mer",
-    words: ["PLAGE", "VAGUE", "MOUETTE", "SABLE", "PHARE", "BATEAU", "ECUME", "MAREE", "CRABE", "VOILE"],
-  },
-  {
-    id: "foret",
-    title: "La forêt",
-    words: ["SAPIN", "RENARD", "CHENE", "SOURCE", "OISEAU", "FEUILLE", "LOUP", "BICHE", "GLAND", "SENTIER"],
-  },
-  {
-    id: "cuisine",
-    title: "La cuisine",
-    words: ["CUISINE", "FOUR", "POELE", "LOUCHE", "BEURRE", "SUCRE", "RECETTE", "COUTEAU", "EPICE", "FARINE"],
-  },
-  {
-    id: "grenier",
-    title: "Le grenier",
-    words: ["GRENIER", "MALLE", "PHOTO", "CARTON", "LAMPE", "HORLOGE", "JOUET", "VALISE", "LETTRE", "CADRE"],
-  },
-  {
-    id: "montagne",
-    title: "La montagne",
-    words: ["SOMMET", "NEIGE", "REFUGE", "CHALET", "CHEVRE", "GLACE", "ROCHE", "PRAIRIE", "VALLON", "LAC"],
-  },
-  {
-    id: "marche",
-    title: "Le marché",
-    words: ["MARCHE", "FROMAGE", "POMME", "PAIN", "FLEUR", "PANIER", "LEGUME", "POTIRON", "MIEL", "COMPOTE"],
-  },
-  {
-    id: "pluie",
-    title: "La pluie",
-    words: ["PLUIE", "NUAGE", "ORAGE", "FLAQUE", "MANTEAU", "BOTTES", "AVERSE", "GRELE", "TEMPETE", "CAPUCHE"],
-  },
-];
 
 const ALL_DIRECTIONS: Cell[] = [
   { r: 0, c: 1 },

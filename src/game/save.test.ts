@@ -210,6 +210,20 @@ describe("sauvegarde de Mots a Plumer", () => {
       wordsFound: ["SAPIN"],
     });
     expect(save.themes.montagne).toEqual({ completed: 0, bestStars: 0, bestTimes: {}, wordsFound: [] });
+    expect(save.themes.verger).toEqual({ completed: 0, bestStars: 0, bestTimes: {}, wordsFound: [] });
+    expect(save.themes.musique).toEqual({ completed: 0, bestStars: 0, bestTimes: {}, wordsFound: [] });
+  });
+
+  it("garde le carnet des mots decouverts entre deux chargements", () => {
+    const save = normalizeSave({
+      version: 2,
+      themes: {
+        verger: { completed: 1, bestStars: 2, wordsFound: ["POMME", "CERISE", "INCONNU"] },
+        musique: { wordsFound: ["VIOLON"] },
+      },
+    });
+    expect(save.themes.verger.wordsFound).toEqual(["POMME", "CERISE"]);
+    expect(save.themes.musique.wordsFound).toEqual(["VIOLON"]);
   });
 
   it("normalise la grille en cours version 2 et son seuil de reprise", () => {

@@ -19,8 +19,8 @@ import {
 } from "./grid";
 
 describe("grilles de Mots a Plumer", () => {
-  it("propose dix themes de dix mots de trois a sept lettres", () => {
-    expect(THEMES).toHaveLength(10);
+  it("propose douze themes de dix mots de trois a sept lettres", () => {
+    expect(THEMES).toHaveLength(12);
     for (const theme of THEMES) {
       expect(theme.words).toHaveLength(10);
       expect(new Set(theme.words).size).toBe(10);
@@ -179,7 +179,7 @@ describe("grilles de Mots a Plumer", () => {
     expect(dailyThemeIndex(date)).toBe(dayIndex);
   });
 
-  it("reste rapide sur quatre-vingt-dix generations", () => {
+  it("reste rapide sur toutes les combinaisons de generations", () => {
     const start = performance.now();
     let count = 0;
     for (let index = 0; index < THEMES.length; index += 1) {
@@ -190,7 +190,7 @@ describe("grilles de Mots a Plumer", () => {
         }
       }
     }
-    expect(count).toBe(90);
+    expect(count).toBe(THEMES.length * DIFFICULTY_ORDER.length * 3);
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });

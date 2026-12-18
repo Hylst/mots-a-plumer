@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import { THEMES as CONTENT_THEMES, definitionOf } from "./content";
+import { THEMES } from "./grid";
+
+const EXPECTED: { id: string; title: string; ambience: string; accent: string }[] = [
+  { id: "potager", title: "Le potager", ambience: "campagne", accent: "#47653c" },
+  { id: "poulailler", title: "Le poulailler", ambience: "campagne", accent: "#8a531c" },
+  { id: "brocante", title: "La brocante", ambience: "maison", accent: "#8a4638" },
+  { id: "bord-de-mer", title: "Le bord de mer", ambience: "mer", accent: "#2f6f78" },
+  { id: "foret", title: "La forêt", ambience: "campagne", accent: "#2f5d34" },
+  { id: "cuisine", title: "La cuisine", ambience: "maison", accent: "#a8452f" },
+  { id: "grenier", title: "Le grenier", ambience: "maison", accent: "#74552f" },
+  { id: "montagne", title: "La montagne", ambience: "campagne", accent: "#485a78" },
+  { id: "marche", title: "Le marché", ambience: "campagne", accent: "#7d530f" },
+  { id: "pluie", title: "La pluie", ambience: "pluie", accent: "#3d5b86" },
+  { id: "verger", title: "Le verger", ambience: "campagne", accent: "#963b4c" },
+  { id: "musique", title: "La musique", ambience: "maison", accent: "#653b7a" },
+];
+
+const NEW_WORDS: Record<string, string[]> = {
+  verger: ["POMME", "POIRE", "CERISE", "PRUNE", "FRAISE", "MELON", "RAISIN", "PECHE", "ABRICOT", "KIWI"],
+  musique: ["VIOLON", "GUITARE", "PIANO", "FLUTE", "TAMBOUR", "NOTE", "ACCORD", "SCENE", "CHANSON", "CONCERT"],
+};
+
+describe("contenu de Mots a Plumer", () => {
+  it("propose douze themes de dix mots avec leurs metadonnees", () => {
+    expect(CONTENT_THEMES).toHaveLength(12);
+    expect(THEMES).toBe(CONTENT_THEMES);
+    expect(CONTENT_THEMES.map((theme) => ({ id: theme.id, title: theme.title, ambience: theme.ambience, accent: theme.accent }))).toEqual(
+      EXPECTED,
+    );
+    expect(new Set(CONTENT_THEMES.map((theme) => theme.intro)).size).toBe(12);
+  });
+
+  it("valide les mots, les definitions et les accents", () => {
+    for (const theme of CONTENT_THEMES) {
+      expect(theme.words).toHaveLength(10);
+      expect(new Set(theme.words).size).toBe(10);
+      expect(Object.keys(theme.definitions).sort()).toEqual([...theme.words].sort());
+      expect(theme.words.filter((word) => word.length <= 7).length).toBeGreaterThanOrEqual(8);
+      expect(theme.intro.trim()).toBe(theme.intro);
+      expect(theme.intro.length).toBeGreaterThanOrEqual(30);
+      expect(theme.intro.length).toBeLessThanOrEqual(140);
+      expect(theme.intro).not.toMatch(/[\u2014\u2013\n]/);
+      expect(theme.intro).toMatch(/^[A-ZÀ-ÖØ-Þ]/);
+      expect(theme.intro).toMatch(/[.!?]$/);
+      expect(theme.accent).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(theme.illustration).toBe(`themes/${theme.id}.webp`);
+      for (const word of theme.words) {
+        expect(word).toMatch(/^[A-Z]{3,7}$/);
+        const definition = definitionOf(theme, word);
+        expect(definition).toBe(theme.definitions[word]);
+        expect(definition.length).toBeGreaterThanOrEqual(15);
+        expect(definition.length).toBeLessThanOrEqual(100);
+        expect(definition).not.toMatch(/[\u2014\u2013\n]/);
+        expect(definition).toMatch(/^[A-ZÀ-ÖØ-Þ]/);
+        expect(definition).toMatch(/\.$/);
+        expect(definition.indexOf("  ")).toBe(-1);
+        expect(definitionOf(theme, "INCONNU")).toBe("");
+      }
+    }
+    expect(new Set(CONTENT_THEMES.map((theme) => theme.accent)).size).toBe(12);
+  });
+
+  it("couvre les quatre ambiances et les doublons inter-themes prevus", () => {
+    expect(new Set(CONTENT_THEMES.map((theme) => theme.ambience))).toEqual(
+      new Set(["campagne", "maison", "mer", "pluie"]),
+    );
+    const byId = new Map(CONTENT_THEMES.map((theme) => [theme.id, theme]));
+    expect(byId.get("brocante")?.words).toContain("CADRE");
+    expect(byId.get("grenier")?.words).toContain("CADRE");
+    expect(byId.get("brocante")?.words).toContain("LAMPE");
+    expect(byId.get("grenier")?.words).toContain("LAMPE");
+    expect(byId.get("marche")?.words).toContain("POMME");
+    expect(byId.get("verger")?.words).toContain("POMME");
+    for (const id of ["brocante", "grenier"]) {
+      const theme = byId.get(id)!;
+      expect(definitionOf(theme, "CADRE").length).toBeGreaterThan(0);
+      expect(definitionOf(theme, "LAMPE").length).toBeGreaterThan(0);
+    }
+    expect(definitionOf(byId.get("marche")!, "POMME").length).toBeGreaterThan(0);
+    expect(definitionOf(byId.get("verger")!, "POMME").length).toBeGreaterThan(0);
+  });
+
+  it("ajoute les themes Le verger et La musique avec les mots prevus", () => {
+    expect(CONTENT_THEMES[10].id).toBe("verger");
+    expect(CONTENT_THEMES[11].id).toBe("musique");
+    expect(CONTENT_THEMES[10].words).toEqual(NEW_WORDS.verger);
+    expect(CONTENT_THEMES[11].words).toEqual(NEW_WORDS.musique);
+  });
+});
