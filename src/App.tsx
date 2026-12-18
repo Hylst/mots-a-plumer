@@ -5,6 +5,7 @@ import { GameScreen } from "./components/GameScreen";
 import { MenuScreen } from "./components/MenuScreen";
 import { ThemePicker } from "./components/ThemePicker";
 import { MotsAudio } from "./game/audio";
+import { definitionOf } from "./game/content";
 import {
   THEMES,
   cellKey,
@@ -437,7 +438,8 @@ export default function App() {
     };
     applySave({ ...withWord, current });
     commitGame({ ...active, found: nextFound });
-    setMessage(`Mot trouvé : ${word}`);
+    const definition = definitionOf(active.grid.theme, word);
+    setMessage(definition ? `Mot trouvé : ${word}. ${definition}` : `Mot trouvé : ${word}`);
     audioRef.current?.found();
   };
 
