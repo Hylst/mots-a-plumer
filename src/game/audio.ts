@@ -48,6 +48,10 @@ export class MotsAudio {
     this.tone(392, 0.06, "triangle", 0.06);
   }
 
+  select() {
+    this.tone(440, 0.045, "sine", 0.035);
+  }
+
   found() {
     this.tone(523, 0.12, "triangle", 0.1);
     this.tone(784, 0.16, "triangle", 0.09, 0.08);
@@ -63,6 +67,11 @@ export class MotsAudio {
 
   complete() {
     [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.2, "triangle", 0.1, i * 0.11));
+  }
+
+  next() {
+    this.tone(587, 0.09, "triangle", 0.07);
+    this.tone(784, 0.12, "triangle", 0.06, 0.07);
   }
 
   dispose() {

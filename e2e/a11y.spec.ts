@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { completeGrid, trackErrors } from "./helpers";
+import { completeGrid, startFree, trackErrors } from "./helpers";
 
 const VIEWPORTS = [
   { width: 320, height: 568 },
@@ -11,7 +11,7 @@ const VIEWPORTS = [
 
 test("le dialogue de fin piege le focus et Echap revient au menu", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Partie libre" }).click();
+  await startFree(page);
   await completeGrid(page);
   const dialog = page.getByRole("dialog", { name: "Grille terminée" });
   await expect(dialog).toBeVisible();
@@ -45,7 +45,7 @@ for (const viewport of VIEWPORTS) {
       await page.goto("./");
       const menu = await new AxeBuilder({ page }).analyze();
       expect(menu.violations).toEqual([]);
-      await page.getByRole("button", { name: "Partie libre" }).click();
+      await startFree(page);
       const game = await new AxeBuilder({ page }).analyze();
       expect(game.violations).toEqual([]);
       await completeGrid(page);
