@@ -753,6 +753,11 @@ export default function App() {
               openThemes();
             }
           }}
+          onWordBook={() => {
+            audioRef.current?.click();
+            wordbookReturnRef.current = "end";
+            setScreen("wordbook");
+          }}
           onMenu={() => goMenu(true)}
           panelRef={panelRef}
           onKeyDown={handleDialogKeyDown}

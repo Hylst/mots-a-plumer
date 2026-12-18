@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { THEMES, definitionOf } from "../src/game/content";
-import { dragPlacement, findPlacementsInDom, startFree, trackErrors } from "./helpers";
+import { dragPlacement, completeGrid, findPlacementsInDom, startFree, trackErrors } from "./helpers";
 
 test("la definition s'affiche quand un mot est trouve", async ({ page }) => {
   const tracker = await trackErrors(page);
@@ -52,6 +52,34 @@ test("le carnet de mots affiche les definitions decouvertes et persiste", async 
   await page.getByRole("button", { name: "Retour", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Carnet de mots", exact: true })).toBeFocused();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("le carnet s'ouvre depuis la fin de grille et le retour restitue le dialogue", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Moyen");
+  const placements = await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const theme = THEMES.find((item) => item.title === "Le potager");
+  if (!theme) throw new Error("theme absent");
+  await dialog.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  for (const placement of placements) {
+    const entry = page.locator(`.mp-wordbook-entry[data-word="${placement.word}"]`);
+    await expect(entry).toContainText(placement.word);
+    await expect(entry).toContainText(definitionOf(theme, placement.word));
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Grille suivante", exact: true })).toBeFocused();
+  await dialog.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Grille suivante", exact: true })).toBeFocused();
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });

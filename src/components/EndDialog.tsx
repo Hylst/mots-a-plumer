@@ -21,12 +21,21 @@ interface EndDialogProps {
   result: GameResult;
   primaryLabel: string;
   onPrimary: () => void;
+  onWordBook: () => void;
   onMenu: () => void;
   panelRef: RefObject<HTMLDivElement | null>;
   onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
 }
 
-export function EndDialog({ result, primaryLabel, onPrimary, onMenu, panelRef, onKeyDown }: EndDialogProps) {
+export function EndDialog({
+  result,
+  primaryLabel,
+  onPrimary,
+  onWordBook,
+  onMenu,
+  panelRef,
+  onKeyDown,
+}: EndDialogProps) {
   const starsLabel = `${result.stars} étoile${result.stars > 1 ? "s" : ""} sur 3`;
   const unlockedTitles = ACHIEVEMENTS.filter((achievement) => result.unlocked.includes(achievement.id));
   return (
@@ -81,6 +90,9 @@ export function EndDialog({ result, primaryLabel, onPrimary, onMenu, panelRef, o
         <div className="mp-actions">
           <button type="button" className="mp-btn primary" onClick={onPrimary} autoFocus>
             {primaryLabel}
+          </button>
+          <button type="button" className="mp-btn" onClick={onWordBook}>
+            Carnet de mots
           </button>
           <button type="button" className="mp-btn" onClick={onMenu}>
             Menu
