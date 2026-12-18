@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { MotsAudio } from "./game/audio";
 import {
   THEMES,
@@ -43,10 +43,16 @@ export default function App() {
   const foundRef = useRef<string[]>([]);
   const [selection, setSelection] = useState<Cell[]>([]);
   const [pendingStart, setPendingStart] = useState<Cell | null>(null);
+  const [focusCell, setFocusCell] = useState<Cell>({ r: 0, c: 0 });
   const [hintCells, setHintCells] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
   const [message, setMessage] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const menuPrimaryRef = useRef<HTMLButtonElement>(null);
+  const focusMenuRef = useRef(false);
+  const focusGridRef = useRef(false);
+  const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const pointerRef = useRef<{ id: number; start: Cell } | null>(null);
   const audioRef = useRef<MotsAudio | null>(null);
   const hintTimerRef = useRef<number | null>(null);
@@ -71,6 +77,24 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (screen !== "playing" || completed) return;
+    const cancelSelection = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      pointerRef.current = null;
+      setPendingStart(null);
+      setSelection([]);
+      setHintCells([]);
+      if (hintTimerRef.current !== null) {
+        window.clearTimeout(hintTimerRef.current);
+        hintTimerRef.current = null;
+      }
+    };
+    window.addEventListener("keydown", cancelSelection);
+    return () => window.removeEventListener("keydown", cancelSelection);
+  }, [screen, completed]);
+
   const toggleSound = () => {
     const next = normalizeSave({ ...saveRef.current, soundEnabled: !saveRef.current.soundEnabled });
     audioRef.current?.setEnabled(next.soundEnabled);
@@ -90,6 +114,7 @@ export default function App() {
       foundRef.current = validFound;
       setSelection([]);
       setPendingStart(null);
+      setFocusCell({ r: 0, c: 0 });
       setHintCells([]);
       setCompleted(false);
       setMessage(`${generated.theme.title} : trouvez les ${generated.words.length} mots`);
@@ -114,14 +139,27 @@ export default function App() {
     startPuzzle(current.id, current.mode, current.themeIndex);
   };
 
-  const goMenu = () => {
+  const goMenu = (focusPrimary = false) => {
     audioRef.current?.click();
     pointerRef.current = null;
     setSelection([]);
     setPendingStart(null);
     setHintCells([]);
+    focusMenuRef.current = focusPrimary;
     setScreen("menu");
   };
+
+  useEffect(() => {
+    if (screen === "menu" && focusMenuRef.current) {
+      focusMenuRef.current = false;
+      menuPrimaryRef.current?.focus();
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    if (!completed) return;
+    panelRef.current?.querySelector<HTMLElement>(".mp-actions .mp-btn.primary")?.focus();
+  }, [completed]);
 
   const addFound = useCallback(
     (word: string) => {
@@ -172,6 +210,14 @@ export default function App() {
   );
 
   const currentGrid = grid;
+
+  useEffect(() => {
+    if (screen === "playing" && currentGrid && focusGridRef.current) {
+      focusGridRef.current = false;
+      cellRefs.current["0-0"]?.focus();
+    }
+  }, [screen, currentGrid]);
+
   const boardCell = (event: ReactPointerEvent<HTMLDivElement>): Cell | null => {
     if (!currentGrid || !gridRef.current) return null;
     return computeCell(gridRef.current, event.clientX, event.clientY, currentGrid.size);
@@ -243,6 +289,56 @@ export default function App() {
     finalizeSelection(cells, currentGrid);
   };
 
+  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      goMenu(true);
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusables = Array.from(
+      panel.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+    ).filter((element) => element.offsetParent !== null);
+    if (focusables.length === 0) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey) {
+      if (active === first || !panel.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !panel.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const handleGridKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!currentGrid || completed) return;
+    const target = event.target as HTMLElement;
+    const row = Number(target.dataset.row);
+    const col = Number(target.dataset.col);
+    if (!Number.isInteger(row) || !Number.isInteger(col)) return;
+    let nextRow = row;
+    let nextCol = col;
+    if (event.key === "ArrowUp") nextRow = Math.max(0, row - 1);
+    else if (event.key === "ArrowDown") nextRow = Math.min(currentGrid.size - 1, row + 1);
+    else if (event.key === "ArrowLeft") nextCol = Math.max(0, col - 1);
+    else if (event.key === "ArrowRight") nextCol = Math.min(currentGrid.size - 1, col + 1);
+    else return;
+    event.preventDefault();
+    const next = { r: nextRow, c: nextCol };
+    setFocusCell(next);
+    cellRefs.current[cellKey(next)]?.focus();
+  };
+
   const showHint = () => {
     if (!currentGrid || completed) return;
     const word = currentGrid.words.find((item) => !foundRef.current.includes(item));
@@ -287,7 +383,7 @@ export default function App() {
           au clavier.
         </p>
         <div className="mp-actions">
-          <button type="button" className="mp-btn primary" onClick={startDaily}>
+          <button ref={menuPrimaryRef} type="button" className="mp-btn primary" onClick={startDaily}>
             Grille du jour
           </button>
           <button type="button" className="mp-btn" onClick={() => startFree(0)}>
@@ -322,8 +418,8 @@ export default function App() {
 
   return (
     <main className="mp-app mp-game">
-      <header className="mp-game-head">
-        <button type="button" className="mp-btn small" onClick={goMenu}>
+      <header className="mp-game-head" inert={completed ? true : undefined}>
+        <button type="button" className="mp-btn small" onClick={() => goMenu(true)}>
           Menu
         </button>
         <div className="mp-game-title">
@@ -335,92 +431,131 @@ export default function App() {
         </button>
       </header>
 
-      <div className="mp-game-info">
-        <span className="mp-count" data-testid="found-count">
-          Trouvés : {found.length} / {currentGrid.words.length}
-        </span>
-        <button type="button" className="mp-btn small" onClick={showHint} disabled={completed}>
-          Indice
-        </button>
+      <div className="mp-play" inert={completed ? true : undefined}>
+        <div className="mp-board">
+          <div
+            ref={gridRef}
+            className="mp-grid"
+            role="group"
+            aria-label={`Grille ${currentGrid.theme.title}, ${currentGrid.size} par ${currentGrid.size}`}
+            style={{
+              gridTemplateColumns: `repeat(${currentGrid.size}, 1fr)`,
+              gridTemplateRows: `repeat(${currentGrid.size}, 1fr)`,
+            }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerCancel}
+            onKeyDown={handleGridKeyDown}
+          >
+            {currentGrid.letters.map((row, r) =>
+              row.map((letter, c) => {
+                const key = cellKey({ r, c });
+                const className = [
+                  "mp-cell",
+                  foundKeys.has(key) ? "found" : "",
+                  selectedKeys.has(key) ? "selected" : "",
+                  hintKeys.has(key) ? "hint" : "",
+                  pendingKey === key ? "pending" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={className}
+                    data-row={r}
+                    data-col={c}
+                    data-letter={letter}
+                    tabIndex={focusCell.r === r && focusCell.c === c ? 0 : -1}
+                    ref={(node) => {
+                      cellRefs.current[key] = node;
+                    }}
+                    onFocus={() => setFocusCell({ r, c })}
+                    aria-label={`Ligne ${r + 1}, colonne ${c + 1}, lettre ${letter}${foundKeys.has(key) ? ", mot trouvé" : ""}`}
+                    onClick={(event) => {
+                      if (event.detail === 0) activateCell({ r, c });
+                    }}
+                  >
+                    {letter}
+                  </button>
+                );
+              }),
+            )}
+          </div>
+        </div>
+
+        <div className="mp-side">
+          <div className="mp-game-info">
+            <span className="mp-count" data-testid="found-count">
+              Trouvés : {found.length} / {currentGrid.words.length}
+            </span>
+            <button type="button" className="mp-btn small" onClick={showHint} disabled={completed}>
+              Indice
+            </button>
+          </div>
+
+          <ul className="mp-words" aria-label="Mots à trouver">
+            {currentGrid.words.map((word) => {
+              const isFound = found.includes(word);
+              return (
+                <li key={word} className={`mp-word ${isFound ? "found" : ""}`} data-word={word} data-found={isFound ? "true" : "false"}>
+                  <span aria-hidden>{isFound ? "✓" : "·"}</span> {word}
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="mp-message" role="status" aria-live="polite">
+            {message}
+          </p>
+        </div>
       </div>
-
-      <div
-        ref={gridRef}
-        className="mp-grid"
-        role="grid"
-        aria-label={`Grille ${currentGrid.theme.title}, ${currentGrid.size} par ${currentGrid.size}`}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-      >
-        {currentGrid.letters.map((row, r) =>
-          row.map((letter, c) => {
-            const key = cellKey({ r, c });
-            const className = [
-              "mp-cell",
-              foundKeys.has(key) ? "found" : "",
-              selectedKeys.has(key) ? "selected" : "",
-              hintKeys.has(key) ? "hint" : "",
-              pendingKey === key ? "pending" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <button
-                key={key}
-                type="button"
-                className={className}
-                data-row={r}
-                data-col={c}
-                data-letter={letter}
-                aria-label={`Ligne ${r + 1}, colonne ${c + 1}, lettre ${letter}`}
-                onClick={(event) => {
-                  if (event.detail === 0) activateCell({ r, c });
-                }}
-              >
-                {letter}
-              </button>
-            );
-          }),
-        )}
-      </div>
-
-      <ul className="mp-words" aria-label="Mots à trouver">
-        {currentGrid.words.map((word) => {
-          const isFound = found.includes(word);
-          return (
-            <li key={word} className={`mp-word ${isFound ? "found" : ""}`} data-word={word} data-found={isFound ? "true" : "false"}>
-              <span aria-hidden>{isFound ? "✓" : "·"}</span> {word}
-            </li>
-          );
-        })}
-      </ul>
-
-      <p className="mp-message" role="status" aria-live="polite">
-        {message}
-      </p>
 
       {completed && (
-        <div className="mp-overlay" role="dialog" aria-modal="true" aria-label="Grille terminée">
-          <div className="mp-panel">
+        <div
+          className="mp-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mp-end-title"
+          aria-describedby="mp-end-desc"
+          onKeyDown={handleDialogKeyDown}
+        >
+          <div className="mp-panel" ref={panelRef}>
             <p className="mp-kicker">{currentGrid.theme.title}</p>
-            <h2>Grille terminée !</h2>
-            <p className="mp-overlay-text">
-              Les six mots sont plumés. Total : {save.stats.completed} grille{save.stats.completed > 1 ? "s" : ""}{" "}
-              terminée{save.stats.completed > 1 ? "s" : ""}.
+            <h2 id="mp-end-title">Grille terminée !</h2>
+            <p id="mp-end-desc" className="mp-overlay-text">
+              Les {currentGrid.words.length} mots sont plumés. Total : {save.stats.completed} grille
+              {save.stats.completed > 1 ? "s" : ""} terminée{save.stats.completed > 1 ? "s" : ""}.
             </p>
             <div className="mp-actions">
               {mode === "free" ? (
-                <button type="button" className="mp-btn primary" onClick={() => startFree(nextFreeIndex)} autoFocus>
+                <button
+                  type="button"
+                  className="mp-btn primary"
+                  onClick={() => {
+                    focusGridRef.current = true;
+                    startFree(nextFreeIndex);
+                  }}
+                  autoFocus
+                >
                   Grille suivante
                 </button>
               ) : (
-                <button type="button" className="mp-btn primary" onClick={() => startFree(0)} autoFocus>
+                <button
+                  type="button"
+                  className="mp-btn primary"
+                  onClick={() => {
+                    focusGridRef.current = true;
+                    startFree(0);
+                  }}
+                  autoFocus
+                >
                   Partie libre
                 </button>
               )}
-              <button type="button" className="mp-btn" onClick={goMenu}>
+              <button type="button" className="mp-btn" onClick={() => goMenu(true)}>
                 Menu
               </button>
             </div>

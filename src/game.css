@@ -41,6 +41,7 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  justify-content: safe center;
   gap: 14px;
   padding: 28px 18px;
   text-align: center;
@@ -232,11 +233,37 @@ button {
 
 .mp-game-info {
   width: 100%;
-  max-width: 560px;
+  max-width: 476px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.mp-play {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mp-board {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.mp-side {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 .mp-count {
@@ -246,10 +273,8 @@ button {
 }
 
 .mp-grid {
-  width: min(100%, 476px);
+  width: min(100%, 476px, calc(100dvh - 230px));
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: repeat(7, 1fr);
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 12px 26px rgba(48, 39, 20, 0.24), 0 0 0 3px rgba(71, 101, 60, 0.3);
@@ -358,7 +383,7 @@ button {
 }
 
 .mp-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
@@ -371,6 +396,8 @@ button {
 
 .mp-panel {
   width: min(430px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: var(--mp-paper);
   border-radius: 18px;
   padding: 22px 18px;
@@ -391,6 +418,71 @@ button {
   font-size: 15px;
   line-height: 1.45;
   color: #3d4a32;
+}
+
+@media (max-height: 620px) and (min-aspect-ratio: 1/1) {
+  .mp-game {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .mp-game-head {
+    max-width: none;
+  }
+  .mp-game-head .mp-game-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .mp-game-head .mp-game-title p {
+    margin: 0;
+    font-size: 11px;
+  }
+  .mp-game-head .mp-btn.small {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  .mp-play {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .mp-board {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .mp-grid {
+    width: min(calc(100dvh - 70px), calc(100vw - 250px), 476px);
+  }
+  .mp-side {
+    width: min(240px, 40vw);
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+  }
+  .mp-game-info {
+    max-width: none;
+  }
+  .mp-words {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .mp-message {
+    margin-top: 0;
+    text-align: left;
+  }
+}
+
+@media (max-height: 360px) {
+  .mp-game {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+  .mp-grid {
+    width: 308px;
+    min-width: 308px;
+  }
 }
 
 @media (max-width: 400px) {

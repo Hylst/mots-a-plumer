@@ -1,35 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { generateGrid } from "../src/game/grid";
+import { clickCell, dragCells, trackErrors } from "./helpers";
 
-async function trackErrors(page: import("@playwright/test").Page) {
-  const errors: string[] = [];
-  const external: string[] = [];
-  page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  page.on("request", (request) => {
-    const url = request.url();
-    if (/^https?:/i.test(url) && !url.startsWith("http://127.0.0.1:4175/")) external.push(url);
-  });
-  return { errors, external };
-}
-
-async function dragWord(page: import("@playwright/test").Page, cells: { r: number; c: number }[]) {
-  const first = page.locator(`.mp-cell[data-row="${cells[0].r}"][data-col="${cells[0].c}"]`);
-  const last = page.locator(`.mp-cell[data-row="${cells[cells.length - 1].r}"][data-col="${cells[cells.length - 1].c}"]`);
-  const a = await first.boundingBox();
-  const b = await last.boundingBox();
-  if (!a || !b) throw new Error("cases absentes");
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
-  await page.mouse.up();
-}
-
-async function clickCell(page: import("@playwright/test").Page, cell: { r: number; c: number }) {
-  await page.locator(`.mp-cell[data-row="${cell.r}"][data-col="${cell.c}"]`).click();
-}
+const dragWord = dragCells;
 
 test("menu, grille libre et mots trouves au glisser", async ({ page }) => {
   const tracker = await trackErrors(page);
@@ -84,6 +57,36 @@ test("termine une grille et propose la suivante", async ({ page }) => {
   await expect(page.locator(".mp-game-title p")).toContainText("poulailler");
   await page.getByRole("button", { name: "Menu" }).first().click();
   await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("navigue dans la grille aux fleches et annule avec Echap", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre" }).click();
+  const tabbable = await page.locator(".mp-cell").evaluateAll((cells) => cells.filter((cell) => cell.tabIndex === 0).length);
+  expect(tabbable).toBe(1);
+  const first = page.locator('.mp-cell[data-row="0"][data-col="0"]');
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator('.mp-cell[data-row="0"][data-col="1"]')).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('.mp-cell[data-row="1"][data-col="1"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".mp-cell.pending")).toHaveCount(0);
+  await page.locator('.mp-cell[data-row="0"][data-col="0"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('.mp-cell[data-row="0"][data-col="0"]')).toHaveClass(/pending/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".mp-cell.pending")).toHaveCount(0);
+  const grid = generateGrid(0, "free-0");
+  const placement = grid.placements[0];
+  await page.locator(`.mp-cell[data-row="${placement.cells[0].r}"][data-col="${placement.cells[0].c}"]`).focus();
+  await page.keyboard.press("Enter");
+  await page.locator(`.mp-cell[data-row="${placement.cells[placement.cells.length - 1].r}"][data-col="${placement.cells[placement.cells.length - 1].c}"]`).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("found-count")).toContainText("1 / 6");
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });

@@ -1,0 +1,53 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { completeGrid, trackErrors } from "./helpers";
+
+const VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+];
+
+test("le dialogue de fin piege le focus et Echap revient au menu", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre" }).click();
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  expect(await page.locator(".mp-play").evaluate((node) => node.hasAttribute("inert"))).toBe(true);
+  const focusInDialog = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector('[role="dialog"]');
+      return Boolean(panel && document.activeElement && panel.contains(document.activeElement));
+    });
+  expect(await focusInDialog()).toBe(true);
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("Tab");
+    expect(await focusInDialog()).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Mots à Plumer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grille du jour" })).toBeFocused();
+});
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`axe ${viewport.width} x ${viewport.height}`, () => {
+    test.use({ viewport });
+    test("aucune violation sur le menu, la partie et le dialogue", async ({ page }) => {
+      const tracker = await trackErrors(page);
+      await page.goto("./");
+      const menu = await new AxeBuilder({ page }).analyze();
+      expect(menu.violations).toEqual([]);
+      await page.getByRole("button", { name: "Partie libre" }).click();
+      const game = await new AxeBuilder({ page }).analyze();
+      expect(game.violations).toEqual([]);
+      await completeGrid(page);
+      await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
+      const dialog = await new AxeBuilder({ page }).analyze();
+      expect(dialog.violations).toEqual([]);
+      expect(tracker.errors).toEqual([]);
+      expect(tracker.external).toEqual([]);
+    });
+  });
+}
