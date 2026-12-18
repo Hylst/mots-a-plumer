@@ -27,6 +27,10 @@ async function dragWord(page: import("@playwright/test").Page, cells: { r: numbe
   await page.mouse.up();
 }
 
+async function clickCell(page: import("@playwright/test").Page, cell: { r: number; c: number }) {
+  await page.locator(`.mp-cell[data-row="${cell.r}"][data-col="${cell.c}"]`).click();
+}
+
 test("menu, grille libre et mots trouves au glisser", async ({ page }) => {
   const tracker = await trackErrors(page);
   await page.goto("./");
@@ -47,6 +51,20 @@ test("menu, grille libre et mots trouves au glisser", async ({ page }) => {
   await expect(page.getByTestId("found-count")).toContainText("2 / 6");
   await page.getByRole("button", { name: "Menu" }).first().click();
   await expect(page.getByRole("button", { name: "Reprendre la grille" })).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("trouve un mot au clic sur la premiere puis la derniere case", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre" }).click();
+  const grid = generateGrid(0, "free-0");
+  const placement = grid.placements[0];
+  await clickCell(page, placement.cells[0]);
+  await expect(page.locator(`.mp-cell[data-row="${placement.cells[0].r}"][data-col="${placement.cells[0].c}"]`)).toHaveClass(/pending/);
+  await clickCell(page, placement.cells[placement.cells.length - 1]);
+  await expect(page.getByTestId("found-count")).toContainText("1 / 6");
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });

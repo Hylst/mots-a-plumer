@@ -188,7 +188,6 @@ export default function App() {
     } catch {
       /* pointeur sans capture */
     }
-    setPendingStart(null);
     setHintCells([]);
     setSelection([cell]);
   };
@@ -199,6 +198,7 @@ export default function App() {
     const cell = boardCell(event);
     if (!cell) return;
     event.preventDefault();
+    if (cell.r !== active.start.r || cell.c !== active.start.c) setPendingStart(null);
     setSelection(lineCells(active.start, cell));
   };
 
@@ -209,6 +209,11 @@ export default function App() {
     const cell = boardCell(event) ?? active.start;
     const cells = lineCells(active.start, cell);
     setSelection([]);
+    if (cells.length === 1) {
+      activateCell(active.start);
+      return;
+    }
+    setPendingStart(null);
     finalizeSelection(cells, currentGrid);
   };
 
@@ -218,12 +223,18 @@ export default function App() {
     setSelection([]);
   };
 
-  const handleCellActivate = (cell: Cell) => {
+  const activateCell = (cell: Cell) => {
     if (!currentGrid || completed) return;
     if (!pendingStart) {
       setPendingStart(cell);
       setSelection([cell]);
       setHintCells([]);
+      audioRef.current?.click();
+      return;
+    }
+    if (pendingStart.r === cell.r && pendingStart.c === cell.c) {
+      setPendingStart(null);
+      setSelection([]);
       return;
     }
     const cells = lineCells(pendingStart, cell);
@@ -365,7 +376,7 @@ export default function App() {
                 data-letter={letter}
                 aria-label={`Ligne ${r + 1}, colonne ${c + 1}, lettre ${letter}`}
                 onClick={(event) => {
-                  if (event.detail === 0) handleCellActivate({ r, c });
+                  if (event.detail === 0) activateCell({ r, c });
                 }}
               >
                 {letter}
