@@ -1,0 +1,171 @@
+import { DIFFICULTY_ORDER, THEMES, dailyKey, type DifficultyId } from "./grid";
+import type { DailyState, SaveData, ThemeProgress } from "./save";
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: "first-grid", title: "Première plume", description: "Terminer une première grille." },
+  { id: "grids-10", title: "Dix grilles", description: "Terminer dix grilles." },
+  { id: "grids-50", title: "Cinquante grilles", description: "Terminer cinquante grilles." },
+  { id: "three-stars", title: "Trois étoiles", description: "Terminer une grille sans indice ni erreur." },
+  { id: "no-hint", title: "Sans filet", description: "Terminer une grille sans utiliser d'indice." },
+  { id: "streak-3", title: "Trois jours de suite", description: "Enchaîner trois grilles du jour de suite." },
+  { id: "streak-7", title: "Une semaine fidèle", description: "Enchaîner sept grilles du jour de suite." },
+  { id: "all-themes", title: "Tour des thèmes", description: "Terminer au moins une grille de chaque thème." },
+  { id: "words-100", title: "Cent mots", description: "Trouver cent mots." },
+  { id: "all-difficulties", title: "Touche à tout", description: "Terminer un thème dans chacune des trois difficultés." },
+];
+
+export type Stars = 1 | 2 | 3;
+
+export function computeStars(hintsUsed: number, mistakes: number): Stars {
+  if (hintsUsed === 0 && mistakes === 0) return 3;
+  if (hintsUsed <= 1 && mistakes <= 2) return 2;
+  return 1;
+}
+
+export function isDailyDone(save: SaveData, dateKey: string): boolean {
+  return save.daily.history.some((entry) => entry.date === dateKey);
+}
+
+export function previousDateKey(dateKey: string): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const date = new Date(year, month - 1, day - 1);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function displayStreak(daily: DailyState, todayKey: string): number {
+  if (!daily.lastDate) return 0;
+  if (daily.lastDate === todayKey || daily.lastDate === previousDateKey(todayKey)) return daily.streak;
+  return 0;
+}
+
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function computeUnlockedAchievements(save: SaveData): string[] {
+  const unlocked: string[] = [];
+  const { stats, daily, themes } = save;
+  if (stats.completed >= 1) unlocked.push("first-grid");
+  if (stats.completed >= 10) unlocked.push("grids-10");
+  if (stats.completed >= 50) unlocked.push("grids-50");
+  if (stats.perfect >= 1) unlocked.push("three-stars");
+  if (stats.noHint >= 1) unlocked.push("no-hint");
+  if (daily.bestStreak >= 3) unlocked.push("streak-3");
+  if (daily.bestStreak >= 7) unlocked.push("streak-7");
+  if (THEMES.every((theme) => (themes[theme.id]?.completed ?? 0) >= 1)) unlocked.push("all-themes");
+  if (stats.words >= 100) unlocked.push("words-100");
+  const allDifficulties = THEMES.some((theme) => {
+    const times = themes[theme.id]?.bestTimes ?? {};
+    return DIFFICULTY_ORDER.every((difficulty) => {
+      const time = times[difficulty];
+      return typeof time === "number" && time > 0;
+    });
+  });
+  if (allDifficulties) unlocked.push("all-difficulties");
+  return unlocked;
+}
+
+function defaultThemeProgress(): ThemeProgress {
+  return { completed: 0, bestStars: 0, bestTimes: {}, wordsFound: [] };
+}
+
+export function recordWordFound(save: SaveData, themeId: string, word: string): SaveData {
+  const theme = THEMES.find((candidate) => candidate.id === themeId);
+  if (!theme || !theme.words.includes(word)) return save;
+  const progress = save.themes[themeId] ?? defaultThemeProgress();
+  if (progress.wordsFound.includes(word)) return save;
+  const updated: SaveData = {
+    ...save,
+    stats: { ...save.stats, words: save.stats.words + 1 },
+    themes: {
+      ...save.themes,
+      [themeId]: { ...progress, wordsFound: [...progress.wordsFound, word] },
+    },
+  };
+  return { ...updated, achievements: computeUnlockedAchievements(updated) };
+}
+
+export interface CompletionInput {
+  mode: "daily" | "free";
+  training: boolean;
+  themeIndex: number;
+  difficulty: DifficultyId;
+  stars: Stars;
+  timeMs: number;
+  hintsUsed: number;
+  mistakes: number;
+  date?: Date;
+}
+
+export function recordCompletion(save: SaveData, input: CompletionInput): SaveData {
+  if (input.training) return { ...save, current: null };
+  const dateKey = dailyKey(input.date);
+  if (input.mode === "daily" && isDailyDone(save, dateKey)) {
+    return { ...save, current: null };
+  }
+  const normalizedThemeIndex = ((input.themeIndex % THEMES.length) + THEMES.length) % THEMES.length;
+  const theme = THEMES[normalizedThemeIndex];
+  const stats = {
+    completed: save.stats.completed + 1,
+    words: save.stats.words,
+    perfect: save.stats.perfect + (input.stars === 3 ? 1 : 0),
+    hintsUsed: save.stats.hintsUsed + input.hintsUsed,
+    noHint: save.stats.noHint + (input.hintsUsed === 0 ? 1 : 0),
+  };
+  const previousTheme = save.themes[theme.id] ?? defaultThemeProgress();
+  const previousTime = previousTheme.bestTimes[input.difficulty];
+  const bestTimes = {
+    ...previousTheme.bestTimes,
+    [input.difficulty]:
+      typeof previousTime === "number" && previousTime > 0
+        ? Math.min(previousTime, input.timeMs)
+        : input.timeMs,
+  };
+  const themes = {
+    ...save.themes,
+    [theme.id]: {
+      ...previousTheme,
+      completed: previousTheme.completed + 1,
+      bestStars: Math.max(previousTheme.bestStars, input.stars),
+      bestTimes,
+    },
+  };
+  let daily = save.daily;
+  if (input.mode === "daily") {
+    const yesterdayKey = previousDateKey(dateKey);
+    const streak = daily.lastDate === yesterdayKey ? daily.streak + 1 : daily.lastDate === dateKey ? daily.streak : 1;
+    const history = [
+      ...daily.history,
+      {
+        date: dateKey,
+        themeIndex: normalizedThemeIndex,
+        stars: input.stars,
+        timeMs: input.timeMs,
+        hintsUsed: input.hintsUsed,
+        mistakes: input.mistakes,
+      },
+    ]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-60);
+    daily = {
+      lastDate: dateKey,
+      streak,
+      bestStreak: Math.max(daily.bestStreak, streak),
+      history,
+    };
+  }
+  const updated: SaveData = { ...save, stats, themes, daily, current: null };
+  return { ...updated, achievements: computeUnlockedAchievements(updated) };
+}
