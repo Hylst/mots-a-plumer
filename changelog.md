@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-19
+
+- Douze thèmes de dix mots avec leurs métadonnées, dont les nouveaux thèmes Le verger et La musique.
+- Cent vingt définitions courtes en français simple, affichées quand un mot est trouvé.
+- Carnet de mots persistant, ouvert depuis le menu ou la fin d'une grille, avec Échap et focus restitués.
+- Douze illustrations WebP locales 512 x 512 sous 50 Ko, vérifiées par OCR et revue visuelle.
+- Validation automatique du contenu et des illustrations dans les tests Vitest.
+- Crédits et mention « Graphismes et illustrations générés par IA » mis à jour, tests Playwright du lot 2.
+
 ## 1.2.0 - 2026-12-18
 
 - Dix thèmes de dix mots et trois difficultés : Facile 7 x 7 sans diagonale et 3 indices, Moyen 7 x 7 tous les sens et 2 indices, Difficile 8 x 8 et 1 indice.
