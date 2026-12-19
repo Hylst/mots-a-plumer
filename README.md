@@ -114,6 +114,9 @@ Lighthouse mobile 13.9.1 mesure 97 en performance sur le menu, 95 sur l'écran d
 jeu et 95 sur le carnet, avec 100 en accessibilité, bonnes pratiques et SEO
 partout, un LCP de 2,16 s sur le menu et 2,46 s ailleurs, et un CLS de 0.
 
+Le build tient dans une page unique de moins de 300 Ko (environ 90 Ko compressé),
+avec des vignettes 192 x 192 et quatre ambiances locales.
+
 ## Commandes
 
 ```bash

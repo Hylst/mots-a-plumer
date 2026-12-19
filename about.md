@@ -50,7 +50,7 @@ Sons synthétisés en Web Audio. Ambiances générées par IA et orchestrées lo
 ## Stack technique
 
 - React 19 + TypeScript 5.9
-- Vite 7 + vite-plugin-singlefile
+- Vite 7 + vite-plugin-singlefile, minification Terser
 - Générateur de grilles maison déterministe, Web Audio pour les sons, quatre MP3 locaux pour les ambiances
 - Page statique unique sans PWA ni service worker, décision explicite pour garder un build léger et un cache maîtrisé par l'hébergeur
 - Sauvegarde locale version 2, migrée depuis la version 1 et défensive
