@@ -1,7 +1,12 @@
 # Fonctionnalités de Mots à Plumer
 
-## Version 1.4.0
+## Version 1.5.0
 
+- [x] Fenêtre Réglages depuis le menu et l'écran de jeu : Son, Ambiance, Volume de 0 à 100 %, Échap et focus restitué
+- [x] Règles audio persistantes dans la sauvegarde version 2, volume 60 par défaut
+- [x] Effets synthétisés en Web Audio : sélection, glissement, mot trouvé, déjà trouvé, erreur, indice, victoire, grille suivante
+- [x] Quatre ambiances locales en boucle (campagne, maison, mer, pluie) chargées à la demande et fondues sur 400 ms
+- [x] Contexte audio créé au premier geste, aucune requête audio avant, coupure quand l'onglet est masqué
 - [x] Douze thèmes illustrés de dix mots et trois difficultés : Facile 7 x 7 sans diagonale, Moyen 7 x 7 tous les sens, Difficile 8 x 8
 - [x] Tracés colorés sur la grille pour la sélection et les mots trouvés, teinte des cases et pastilles avec coche
 - [x] Plumes animées à la découverte et pluie de plumes en fin de grille, respect du mouvement réduit
@@ -25,8 +30,8 @@
 - [x] Reprise de la grille en cours avec difficulté, mots trouvés, indices et temps actif
 - [x] Sauvegarde version 2 migrée depuis la version 1, historique de 60 grilles du jour, données abîmées tolérées
 - [x] Menu enrichi en portrait et en paysage, cartes de thèmes en deux colonnes au-delà de 480 px, mouvement réduit
-- [x] Sons synthétisés en Web Audio et bouton son
-- [x] Tests Vitest, 45 tests Playwright, audits axe-core sur cinq écrans et CI
+- [x] Ambiances et effets chargés localement, aucun service worker
+- [x] Tests Vitest, 50 tests Playwright, audits axe-core sur le menu, les réglages, le carnet, le choix, la partie et la fin, CI
 - [x] Crédits visibles et mention « Graphismes et illustrations générés par IA »
 
 ## Pistes

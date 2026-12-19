@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 - 2026-12-19
+
+- Moteur audio réécrit sur un seul contexte Web Audio créé au premier geste, avec effets synthétisés pour le clic, la sélection d'une case, le glissement, un mot déjà trouvé, l'erreur, l'indice, la victoire et la grille suivante.
+- Quatre ambiances locales en boucle (campagne, maison, mer, pluie) dans `public/audio/`, MP3 96 kbps de 21 secondes, chargées à la demande selon le thème, fondu de 400 ms au changement.
+- Fenêtre Réglages depuis le menu et l'écran de jeu : interrupteurs Son et Ambiance avec état visible, curseur Volume de 0 à 100 % par pas de 5, fermeture par Échap et focus restitué au déclencheur, arrière-plan inerte.
+- Réglages audio conservés dans la sauvegarde version 2 (volume 60 par défaut, ambiance activée), sans casser les sauvegardes existantes.
+- Ambiance coupée au menu, au carnet et quand l'onglet est masqué, reprise à la visibilité ; aucune requête audio avant le premier geste.
+- Crédit audio visible dans le menu, 72 tests Vitest et 50 tests Playwright dont le dialogue Réglages audité par axe-core sur quatre tailles d'écran.
+
 ## 1.4.0 - 2026-12-19
 
 - Tracés colorés superposés à la grille pour la sélection et les mots trouvés, avec teinte des cases et pastilles de mots.
