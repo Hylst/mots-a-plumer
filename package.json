@@ -1,7 +1,7 @@
 {
   "name": "mots-a-plumer",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Mots a Plumer : la grille de mots meles qui picore les lettres, grille du jour et partie libre.",
   "type": "module",
   "license": "AGPL-3.0-or-later",

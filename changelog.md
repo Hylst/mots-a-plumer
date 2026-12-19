@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0 - 2026-12-19
+
+- Fenêtre Aide depuis le menu et l'écran de jeu : règles, gestes, étoiles et indices, grille du jour et série, carnet de mots, raccourcis clavier, crédits, licence et galerie des douze thèmes. Piège de focus, fermeture par Échap et focus rendu au déclencheur.
+- Réglages enrichis : interrupteur « Afficher le chrono », désactivé par défaut, chrono `m:ss` en jeu tant que la grille n'est pas terminée, et réinitialisation des statistiques en deux confirmations explicites, annoncée par une zone `aria-live`, sans toucher aux réglages ni à la date de la grille du jour.
+- Écran Statistiques depuis le menu : six compteurs, semaine et série, progression par thème avec meilleurs temps par difficulté, accès au carnet de mots et dix trophées avec avancement `N / cible` et barres de progression. Focus initial sur Retour et Échap vers le menu.
+- Raccourcis clavier complétés dans la grille : flèches bornées aux bordures, Entrée ou Espace pour sélectionner la case, H pour demander un indice, Échap pour annuler la sélection en cours ou fermer un dialogue. Tous listés dans l'aide.
+- Accessibilité consolidée : audits axe-core sur 320 x 568, 390 x 844, 844 x 390 et 1440 x 900 pour tous les écrans et dialogues, noms accessibles, états `aria-pressed` doublés d'un texte visible, cibles de 44 px, focus visible, zoom et texte à 200 %, espacement WCAG 1.4.12, mouvement réduit.
+- Vignettes légères 192 x 192 dans `public/themes/thumbs/` et chargement différé sur les listes : Lighthouse mobile 13.9.1 sur le menu 97 en performance, 100 en accessibilité, bonnes pratiques et SEO (LCP 2,16 s, CLS 0) ; écran de jeu 95 / 100 / 100 / 100 (LCP 2,46 s, CLS 0) ; carnet de mots 95 / 100 / 100 / 100 (LCP 2,46 s, CLS 0).
+- 76 tests Vitest et 66 tests Playwright.
+
 ## 1.5.0 - 2026-12-19
 
 - Moteur audio réécrit sur un seul contexte Web Audio créé au premier geste, avec effets synthétisés pour le clic, la sélection d'une case, le glissement, un mot déjà trouvé, l'erreur, l'indice, la victoire et la grille suivante.
