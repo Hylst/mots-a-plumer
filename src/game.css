@@ -767,6 +767,18 @@ button {
   color: #2c5125;
 }
 
+.mp-copy-status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2c5125;
+}
+
+.mp-end-actions {
+  margin-top: 2px;
+}
+
 .mp-result-trophies {
   margin: 0 0 12px;
 }

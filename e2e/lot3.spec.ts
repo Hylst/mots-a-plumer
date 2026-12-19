@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { completeGrid, dragPlacement, findPlacementsInDom, startFree, trackErrors } from "./helpers";
+import { dailyPuzzleId, dailyThemeIndex, generateGrid } from "../src/game/grid";
+import { completeGrid, dragPlacement, findPlacementsInDom, readGridLetters, startFree, trackErrors } from "./helpers";
 
 const COLORS = ["#47653c", "#c75b45", "#2f7d78", "#8f5f12", "#6d3f6f", "#3d5b86"];
 
@@ -410,3 +411,123 @@ for (const viewport of REFONTE_VIEWPORTS) {
     await context.close();
   });
 }
+
+test("la fin de grille libre copie le resultat dans l'ordre attendu", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 900 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Moyen");
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const panelThumb = dialog.locator(".mp-panel-thumb");
+  await expect(panelThumb).toHaveCount(1);
+  const order = await dialog.locator(".mp-actions .mp-btn").evaluateAll((buttons) =>
+    buttons.map((button) => button.textContent?.trim() ?? ""),
+  );
+  expect(order).toEqual(["Grille suivante", "Copier le résultat", "Carnet de mots", "Menu"]);
+  const copy = dialog.getByRole("button", { name: "Copier le résultat", exact: true });
+  await copy.click();
+  const status = dialog.locator('.mp-copy-status[role="status"]');
+  await expect(status).toHaveText("Résultat copié.");
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip).toContain("Mots à Plumer");
+  expect(clip).toContain("Le potager");
+  expect(clip).toContain("Partie libre");
+  expect(clip).toContain("3 étoiles sur 3");
+  expect(clip).toMatch(/Temps \d+:\d{2}/);
+  expect(clip).not.toContain("Série");
+  expect(clip).not.toContain("\u2014");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+  await context.close();
+});
+
+test("la copie du resultat fonctionne avec le repli execCommand", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: () => Promise.reject(new Error("refus simulate")),
+      },
+    });
+    const w = window as unknown as { __copyCommands?: string[]; __copiedText?: string };
+    w.__copyCommands = [];
+    const originalExec = document.execCommand?.bind(document);
+    document.execCommand = (command: string) => {
+      w.__copyCommands?.push(command);
+      if (command === "copy") {
+        const active = document.activeElement as HTMLTextAreaElement | null;
+        w.__copiedText = active && "value" in active ? active.value : "";
+        return true;
+      }
+      return originalExec ? originalExec(command) : false;
+    };
+  });
+  await page.goto("./");
+  await startFree(page, "La forêt", "Facile");
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Copier le résultat", exact: true }).click();
+  await expect(dialog.locator('.mp-copy-status[role="status"]')).toHaveText("Résultat copié.");
+  const copied = await page.evaluate(() => {
+    const w = window as unknown as { __copyCommands?: string[]; __copiedText?: string };
+    return { commands: w.__copyCommands ?? [], text: w.__copiedText ?? "" };
+  });
+  expect(copied.commands).toContain("copy");
+  expect(copied.text).toContain("La forêt");
+  expect(copied.text).toContain("Partie libre");
+  await context.close();
+});
+
+test("la grille du jour propose de rejouer en entrainement sans changer les statistiques", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  const grid = generateGrid(dailyThemeIndex(), dailyPuzzleId());
+  await page.goto("./");
+  await page.getByRole("button", { name: "Grille du jour" }).click();
+  for (const placement of grid.placements) {
+    await dragPlacement(page, placement);
+    await page.waitForTimeout(60);
+  }
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const order = await dialog.locator(".mp-actions .mp-btn").evaluateAll((buttons) =>
+    buttons.map((button) => button.textContent?.trim() ?? ""),
+  );
+  expect(order).toContain("Rejouer");
+  expect(order.indexOf("Copier le résultat")).toBeGreaterThan(order.indexOf("Partie libre"));
+  expect(order.indexOf("Rejouer")).toBeGreaterThan(order.indexOf("Copier le résultat"));
+  expect(order[order.length - 1]).toBe("Menu");
+  const before = await readGridLetters(page);
+  await dialog.getByRole("button", { name: "Rejouer", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".mp-training")).toContainText("Entraînement");
+  await expect(page.getByTestId("found-count")).toContainText("0 / 6");
+  const after = await readGridLetters(page);
+  expect(after).toBe(before);
+  for (const placement of grid.placements) {
+    await dragPlacement(page, placement);
+    await page.waitForTimeout(60);
+  }
+  const replayDialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(replayDialog).toBeVisible();
+  await expect(replayDialog).toContainText("Entraînement");
+  await expect(replayDialog.locator(".mp-actions").getByRole("button", { name: "Rejouer", exact: true })).toBeVisible();
+  await replayDialog.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByText("Grilles terminées : 1")).toBeVisible();
+  await expect(page.getByText("Mots trouvés : 6")).toBeVisible();
+  await expect(page.getByText("Série : 1 jour", { exact: true })).toBeVisible();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});

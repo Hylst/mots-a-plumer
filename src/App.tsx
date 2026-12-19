@@ -782,6 +782,7 @@ export default function App() {
             wordbookReturnRef.current = "end";
             setScreen("wordbook");
           }}
+          onReplay={startDaily}
           onMenu={() => goMenu(true)}
           panelRef={panelRef}
           onKeyDown={handleDialogKeyDown}
