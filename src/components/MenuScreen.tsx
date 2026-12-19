@@ -13,6 +13,7 @@ interface MenuScreenProps {
   menuAlert: string;
   soundLabel: string;
   settingsOpen: boolean;
+  helpOpen: boolean;
   menuPrimaryRef: RefObject<HTMLButtonElement | null>;
   menuWordBookRef: RefObject<HTMLButtonElement | null>;
   onDaily: () => void;
@@ -20,6 +21,7 @@ interface MenuScreenProps {
   onResume: () => void;
   onToggleSound: () => void;
   onOpenSettings: () => void;
+  onOpenHelp: () => void;
   onWordBook: () => void;
 }
 
@@ -31,6 +33,7 @@ export function MenuScreen({
   menuAlert,
   soundLabel,
   settingsOpen,
+  helpOpen,
   menuPrimaryRef,
   menuWordBookRef,
   onDaily,
@@ -38,6 +41,7 @@ export function MenuScreen({
   onResume,
   onToggleSound,
   onOpenSettings,
+  onOpenHelp,
   onWordBook,
 }: MenuScreenProps) {
   const dailyStatus = dailyDoneToday ? "Terminée aujourd'hui, rejouer en entraînement" : "À jouer aujourd'hui";
@@ -48,7 +52,7 @@ export function MenuScreen({
   });
   const streak = displayStreak(save.daily, todayKey);
   return (
-    <main className="mp-app mp-menu" inert={settingsOpen ? true : undefined}>
+    <main className="mp-app mp-menu" inert={settingsOpen || helpOpen ? true : undefined}>
       <header className="mp-head mp-menu-hero">
         <svg
           className="mp-feather-motif"
@@ -130,6 +134,9 @@ export function MenuScreen({
         </button>
         <button type="button" className="mp-btn small" onClick={onOpenSettings}>
           Réglages
+        </button>
+        <button type="button" className="mp-btn small" onClick={onOpenHelp}>
+          Aide
         </button>
         <button ref={menuWordBookRef} type="button" className="mp-btn small" onClick={onWordBook}>
           Carnet de mots

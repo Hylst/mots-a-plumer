@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { EndDialog, type GameResult } from "./components/EndDialog";
 import { GameScreen } from "./components/GameScreen";
+import { HelpDialog } from "./components/HelpDialog";
 import { MenuScreen } from "./components/MenuScreen";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { ThemePicker } from "./components/ThemePicker";
@@ -89,6 +90,7 @@ export default function App() {
   const [selection, setSelection] = useState<Cell[]>([]);
   const [pendingStart, setPendingStart] = useState<Cell | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [focusCell, setFocusCell] = useState<Cell>({ r: 0, c: 0 });
   const [hintCells, setHintCells] = useState<string[]>([]);
   const [message, setMessage] = useState("");
@@ -111,6 +113,8 @@ export default function App() {
   const segmentStartRef = useRef<number | null>(null);
   const settingsTriggerRef = useRef<HTMLElement | null>(null);
   const settingsWasOpenRef = useRef(false);
+  const helpTriggerRef = useRef<HTMLElement | null>(null);
+  const helpWasOpenRef = useRef(false);
   const lastHoverKeyRef = useRef<string | null>(null);
 
   if (!audioRef.current) audioRef.current = new MotsAudio();
@@ -218,6 +222,18 @@ export default function App() {
       settingsTriggerRef.current = null;
     }
   }, [settingsOpen]);
+
+  useEffect(() => {
+    if (helpOpen) {
+      helpWasOpenRef.current = true;
+      return;
+    }
+    if (helpWasOpenRef.current) {
+      helpWasOpenRef.current = false;
+      helpTriggerRef.current?.focus();
+      helpTriggerRef.current = null;
+    }
+  }, [helpOpen]);
 
   const chronoPlayingId = screen === "playing" && game && !game.result ? game.id : null;
 
@@ -354,6 +370,17 @@ export default function App() {
 
   const closeSettings = useCallback(() => {
     setSettingsOpen(false);
+  }, []);
+
+  const openHelp = () => {
+    const active = document.activeElement;
+    helpTriggerRef.current = active instanceof HTMLElement ? active : null;
+    audioRef.current?.click();
+    setHelpOpen(true);
+  };
+
+  const closeHelp = useCallback(() => {
+    setHelpOpen(false);
   }, []);
 
   const startPuzzle = (options: StartPuzzleOptions) => {
@@ -772,6 +799,7 @@ export default function App() {
           menuAlert={menuAlert}
           soundLabel={soundLabel}
           settingsOpen={settingsOpen}
+          helpOpen={helpOpen}
           menuPrimaryRef={menuPrimaryRef}
           menuWordBookRef={menuWordBookRef}
           onDaily={startDaily}
@@ -779,11 +807,13 @@ export default function App() {
           onResume={resumePuzzle}
           onToggleSound={toggleSound}
           onOpenSettings={openSettings}
+          onOpenHelp={openHelp}
           onWordBook={openWordBookFromMenu}
         />
         {settingsOpen && (
           <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />
         )}
+        {helpOpen && <HelpDialog onClose={closeHelp} />}
       </>
     );
   }
@@ -835,6 +865,7 @@ export default function App() {
         message={message}
         completed={completed}
         settingsOpen={settingsOpen}
+        helpOpen={helpOpen}
         soundLabel={soundLabel}
         hintCells={hintCells}
         selection={selection}
@@ -847,6 +878,7 @@ export default function App() {
         onGoMenu={() => goMenu(true)}
         onToggleSound={toggleSound}
         onOpenSettings={openSettings}
+        onOpenHelp={openHelp}
         onHint={showHint}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -881,6 +913,7 @@ export default function App() {
         )}
       </GameScreen>
       {settingsOpen && <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />}
+      {helpOpen && <HelpDialog onClose={closeHelp} />}
     </>
   );
 }

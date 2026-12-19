@@ -19,6 +19,7 @@ interface GameScreenProps {
   message: string;
   completed: boolean;
   settingsOpen: boolean;
+  helpOpen: boolean;
   soundLabel: string;
   hintCells: string[];
   selection: Cell[];
@@ -31,6 +32,7 @@ interface GameScreenProps {
   onGoMenu: () => void;
   onToggleSound: () => void;
   onOpenSettings: () => void;
+  onOpenHelp: () => void;
   onHint: () => void;
   onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void;
@@ -50,6 +52,7 @@ export function GameScreen({
   message,
   completed,
   settingsOpen,
+  helpOpen,
   soundLabel,
   hintCells,
   selection,
@@ -62,6 +65,7 @@ export function GameScreen({
   onGoMenu,
   onToggleSound,
   onOpenSettings,
+  onOpenHelp,
   onHint,
   onPointerDown,
   onPointerMove,
@@ -86,7 +90,7 @@ export function GameScreen({
   const hintKeys = new Set(hintCells);
   return (
     <main className="mp-app mp-game">
-      <header className="mp-game-head" inert={completed || settingsOpen ? true : undefined}>
+      <header className="mp-game-head" inert={completed || settingsOpen || helpOpen ? true : undefined}>
         <button type="button" className="mp-btn small" onClick={onGoMenu}>
           Menu
         </button>
@@ -107,12 +111,25 @@ export function GameScreen({
             </p>
           </div>
         </div>
-        <button type="button" className="mp-btn small" onClick={onToggleSound}>
-          {soundLabel}
-        </button>
+        <div className="mp-game-head-actions">
+          <button
+            type="button"
+            className="mp-btn small"
+            onClick={onToggleSound}
+            aria-label={soundLabel}
+          >
+            <span className="mp-sound-long">{soundLabel}</span>
+            <span className="mp-sound-short" aria-hidden="true">
+              Son
+            </span>
+          </button>
+          <button type="button" className="mp-btn small" onClick={onOpenHelp}>
+            Aide
+          </button>
+        </div>
       </header>
 
-      <div className="mp-play" inert={completed || settingsOpen ? true : undefined}>
+      <div className="mp-play" inert={completed || settingsOpen || helpOpen ? true : undefined}>
         <div className="mp-board">
           <div className="mp-grid-wrap">
             <div

@@ -7,6 +7,7 @@ interface ModalProps {
   description?: string;
   descriptionId?: string;
   className?: string;
+  initialFocus?: "first" | "panel";
   onClose: () => void;
   children: ReactNode;
 }
@@ -20,6 +21,7 @@ export function Modal({
   description,
   descriptionId,
   className,
+  initialFocus = "first",
   onClose,
   children,
 }: ModalProps) {
@@ -28,9 +30,13 @@ export function Modal({
   useEffect(() => {
     const panel = panelRef.current;
     if (!panel) return;
+    if (initialFocus === "panel") {
+      panel.focus({ preventScroll: true });
+      return;
+    }
     const first = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     (first ?? panel).focus();
-  }, []);
+  }, [initialFocus]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
