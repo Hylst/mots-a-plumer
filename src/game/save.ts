@@ -66,6 +66,7 @@ export interface SaveData {
   soundEnabled: boolean;
   volume: number;
   ambienceEnabled: boolean;
+  showTimer: boolean;
   stats: SaveStats;
   themes: Record<string, ThemeProgress>;
   daily: DailyState;
@@ -91,6 +92,7 @@ export function defaultSave(): SaveData {
     soundEnabled: true,
     volume: DEFAULT_VOLUME,
     ambienceEnabled: true,
+    showTimer: false,
     stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 },
     themes: defaultThemes(),
     daily: { lastDate: null, streak: 0, bestStreak: 0, history: [] },
@@ -307,12 +309,14 @@ export function normalizeSave(raw: unknown): SaveData {
   const soundEnabled = typeof data.soundEnabled === "boolean" ? data.soundEnabled : true;
   const volume = normalizeVolume(data.volume);
   const ambienceEnabled = typeof data.ambienceEnabled === "boolean" ? data.ambienceEnabled : true;
+  const showTimer = typeof data.showTimer === "boolean" ? data.showTimer : false;
   if (data.version === 2) {
     return {
       version: 2,
       soundEnabled,
       volume,
       ambienceEnabled,
+      showTimer,
       stats: {
         completed: explicitCount(stats.completed),
         words: explicitCount(stats.words),
@@ -331,6 +335,7 @@ export function normalizeSave(raw: unknown): SaveData {
     soundEnabled,
     volume,
     ambienceEnabled,
+    showTimer,
     stats: {
       completed: explicitCount(stats.completed),
       words: explicitCount(stats.words),
@@ -343,6 +348,21 @@ export function normalizeSave(raw: unknown): SaveData {
     achievements: [],
     current: normalizeCurrentLegacy(data.current),
   };
+}
+
+export function resetProgress(save: SaveData, nowKey: string): SaveData {
+  return normalizeSave({
+    ...save,
+    stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 },
+    themes: defaultThemes(),
+    daily: {
+      lastDate: save.daily.lastDate === nowKey ? nowKey : null,
+      streak: 0,
+      bestStreak: 0,
+      history: [],
+    },
+    achievements: [],
+  });
 }
 
 function defaultStorage(): StorageLike | null {

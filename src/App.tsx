@@ -30,7 +30,7 @@ import {
   recordCompletion,
   recordWordFound,
 } from "./game/progress";
-import { loadSave, normalizeSave, persistSave, type CurrentPuzzle, type SaveData } from "./game/save";
+import { loadSave, normalizeSave, persistSave, resetProgress, type CurrentPuzzle, type SaveData } from "./game/save";
 import "./game.css";
 
 type Screen = "menu" | "themes" | "playing" | "wordbook";
@@ -93,6 +93,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [focusCell, setFocusCell] = useState<Cell>({ r: 0, c: 0 });
   const [hintCells, setHintCells] = useState<string[]>([]);
+  const [displayMs, setDisplayMs] = useState(0);
   const [message, setMessage] = useState("");
   const [menuAlert, setMenuAlert] = useState("");
   const [burst, setBurst] = useState<{ word: string; cells: Cell[]; size: number; key: number } | null>(null);
@@ -278,6 +279,7 @@ export default function App() {
       if (!active || active.result || !current || current.id !== active.id) return;
       const running = segmentStartRef.current !== null ? Math.max(0, performance.now() - segmentStartRef.current) : 0;
       const total = accumulatedRef.current + running;
+      setDisplayMs(Math.floor(total));
       applySave({ ...saveRef.current, current: { ...current, activeMs: Math.floor(total) } });
     }, 1000);
     return () => {
@@ -372,6 +374,10 @@ export default function App() {
     setSettingsOpen(false);
   }, []);
 
+  const resetStatistics = () => {
+    applySave(resetProgress(saveRef.current, dailyKey()));
+  };
+
   const openHelp = () => {
     const active = document.activeElement;
     helpTriggerRef.current = active instanceof HTMLElement ? active : null;
@@ -413,6 +419,7 @@ export default function App() {
     };
     applySave({ ...base, current });
     accumulatedRef.current = current.activeMs;
+    setDisplayMs(current.activeMs);
     segmentStartRef.current = null;
     pointerRef.current = null;
     setSelection([]);
@@ -533,6 +540,7 @@ export default function App() {
     clearHint();
     if (complete) {
       const timeMs = freezeChrono();
+      setDisplayMs(timeMs);
       const stars = computeStars(active.hintsUsed, active.mistakes);
       const completedSave = recordCompletion(withWord, {
         mode: active.mode,
@@ -811,7 +819,7 @@ export default function App() {
           onWordBook={openWordBookFromMenu}
         />
         {settingsOpen && (
-          <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />
+          <SettingsDialog save={save} onChange={applySave} onReset={resetStatistics} onClose={closeSettings} />
         )}
         {helpOpen && <HelpDialog onClose={closeHelp} />}
       </>
@@ -866,6 +874,8 @@ export default function App() {
         completed={completed}
         settingsOpen={settingsOpen}
         helpOpen={helpOpen}
+        showTimer={save.showTimer}
+        elapsedMs={displayMs}
         soundLabel={soundLabel}
         hintCells={hintCells}
         selection={selection}
@@ -912,7 +922,9 @@ export default function App() {
           />
         )}
       </GameScreen>
-      {settingsOpen && <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />}
+      {settingsOpen && (
+        <SettingsDialog save={save} onChange={applySave} onReset={resetStatistics} onClose={closeSettings} />
+      )}
       {helpOpen && <HelpDialog onClose={closeHelp} />}
     </>
   );

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startFree, trackErrors } from "./helpers";
+import { completeGrid, startFree, trackErrors } from "./helpers";
 
 async function focusInDialog(page: Page) {
   return page.evaluate(() => {
@@ -83,6 +83,143 @@ test("la fenetre d aide s ouvre depuis l ecran de jeu et Echap rend le focus", a
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   expect(await page.locator(".mp-play").evaluate((node) => node.hasAttribute("inert"))).toBe(false);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("le chrono masque par defaut s affiche a la demande et persiste", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  let dialog = page.getByRole("dialog", { name: "Réglages" });
+  const initialToggle = dialog.getByRole("button", { name: /^Afficher le chrono/ });
+  await expect(initialToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(initialToggle).toContainText("Désactivé");
+  await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await startFree(page);
+  await expect(page.locator(".mp-timer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Réglages" });
+  const gameToggle = dialog.getByRole("button", { name: /^Afficher le chrono/ });
+  await gameToggle.click();
+  await expect(gameToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(gameToggle).toContainText("Activé");
+  await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const timer = page.locator(".mp-timer");
+  await expect(timer).toBeVisible();
+  await expect(timer).toHaveText(/^Temps : \d+:\d{2}$/);
+  const first = await timer.innerText();
+  await expect.poll(() => timer.innerText(), { timeout: 5000 }).not.toBe(first);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Réglages" });
+  await expect(dialog.getByRole("button", { name: /^Afficher le chrono/ })).toHaveAttribute("aria-pressed", "true");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("le temps de fin et le partage restent justes quand le chrono est masque", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 900 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Facile");
+  await expect(page.locator(".mp-timer")).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const timeLine = dialog.locator(".mp-result-stats li").filter({ hasText: "Temps :" });
+  await expect(timeLine).toHaveText(/^Temps : \d+:\d{2}$/);
+  const time = (await timeLine.innerText()).replace("Temps : ", "");
+  expect(time).not.toBe("0:00");
+  await dialog.getByRole("button", { name: "Copier le résultat", exact: true }).click();
+  await expect(dialog.locator('.mp-copy-status[role="status"]')).toHaveText("Résultat copié.");
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clip).toContain(`Temps ${time}`);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+  await context.close();
+});
+
+test("la reinitialisation des statistiques exige deux confirmations et garde les reglages", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: /^Grille du jour/ }).click();
+  await completeGrid(page);
+  const endDialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(endDialog).toBeVisible();
+  await endDialog.getByRole("button", { name: "Menu", exact: true }).click();
+  const summary = page.locator(".mp-summary");
+  await expect(summary).toContainText("Grilles terminées : 1");
+  await expect(page.locator(".mp-week .mp-day.today")).toHaveAttribute("data-done", "true");
+  await expect(page.locator(".mp-day-streak")).toContainText("Série : 1 jour");
+
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  let dialog = page.getByRole("dialog", { name: "Réglages" });
+  await dialog.getByRole("button", { name: /^Son/ }).click();
+  await dialog.getByRole("button", { name: /^Ambiance/ }).click();
+  await dialog.getByRole("button", { name: /^Afficher le chrono/ }).click();
+  await dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Confirmer la réinitialisation", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(summary).toContainText("Grilles terminées : 1");
+
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "Réglages" });
+  await dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true }).click();
+  await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true })).toBeVisible();
+  await expect(summary).toContainText("Grilles terminées : 1");
+  await dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirmer la réinitialisation", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Effacer définitivement les statistiques", exact: true }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true })).toBeVisible();
+  await expect(summary).toContainText("Grilles terminées : 1");
+
+  await dialog.getByRole("button", { name: "Réinitialiser les statistiques", exact: true }).click();
+  await dialog.getByRole("button", { name: "Confirmer la réinitialisation", exact: true }).click();
+  await dialog.getByRole("button", { name: "Effacer définitivement les statistiques", exact: true }).click();
+  const status = dialog.locator('.mp-settings-status[role="status"]');
+  await expect(status).toHaveText("Statistiques réinitialisées.");
+  await expect(status).toHaveAttribute("aria-live", "polite");
+  await expect(dialog.getByRole("button", { name: /^Son/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(dialog.getByRole("button", { name: /^Ambiance/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(dialog.getByRole("button", { name: /^Afficher le chrono/ })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Fermer", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(summary).toContainText("Grilles terminées : 0");
+  await expect(summary).toContainText("Mots trouvés : 0");
+  await expect(summary).toContainText("Meilleure série : 0 jour");
+  await expect(summary).toContainText("Trophées : 0 / 10");
+  await expect(page.locator(".mp-day-streak")).toContainText("Série : 0 jour");
+  await expect(page.locator(".mp-week .mp-day.today")).toHaveAttribute("data-done", "false");
+  await expect(page.locator(".mp-trophy.unlocked")).toHaveCount(0);
+  await expect(page.locator(".mp-trophy.locked")).toHaveCount(10);
+
+  await page.reload();
+  await expect(page.locator(".mp-summary")).toContainText("Grilles terminées : 0");
+  await page.getByRole("button", { name: "Réglages", exact: true }).click();
+  const reloaded = page.getByRole("dialog", { name: "Réglages" });
+  await expect(reloaded.getByRole("button", { name: /^Son/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(reloaded.getByRole("button", { name: /^Ambiance/ })).toHaveAttribute("aria-pressed", "false");
+  await expect(reloaded.getByRole("button", { name: /^Afficher le chrono/ })).toHaveAttribute("aria-pressed", "true");
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });

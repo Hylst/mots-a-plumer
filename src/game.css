@@ -966,6 +966,21 @@ button {
   color: #33422d;
 }
 
+.mp-game-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mp-timer {
+  font-weight: 700;
+  font-size: 13px;
+  color: #4a3c1f;
+  font-variant-numeric: tabular-nums;
+}
+
 .mp-grid {
   width: 100%;
   height: 100%;
@@ -1268,6 +1283,66 @@ button {
 
 .mp-modal-actions {
   margin-top: 2px;
+}
+
+.mp-setting-reset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border: 2px solid rgba(163, 65, 47, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 252, 244, 0.92);
+}
+
+.mp-setting-reset h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #26351f;
+}
+
+.mp-setting-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4d4330;
+  text-align: left;
+}
+
+.mp-setting-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mp-setting-danger {
+  border-color: #8a3324;
+  background: #fde8e2;
+  color: #6d2316;
+}
+
+.mp-setting-danger:hover,
+.mp-setting-danger:focus-visible {
+  background: #fbd8cf;
+  outline: 2px solid #6d2316;
+  outline-offset: 2px;
+}
+
+.mp-setting-motion {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5b4a2a;
+  text-align: left;
+}
+
+.mp-settings-status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2c4226;
+  text-align: left;
 }
 
 .mp-help-dialog {

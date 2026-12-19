@@ -5,6 +5,7 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
+import { formatDuration } from "../game/progress";
 import { illustrationUrl } from "../game/content";
 import { traceColorFor } from "../game/trace";
 import { DIFFICULTIES, cellKey, type Cell, type GeneratedGrid } from "../game/grid";
@@ -20,6 +21,8 @@ interface GameScreenProps {
   completed: boolean;
   settingsOpen: boolean;
   helpOpen: boolean;
+  showTimer: boolean;
+  elapsedMs: number;
   soundLabel: string;
   hintCells: string[];
   selection: Cell[];
@@ -53,6 +56,8 @@ export function GameScreen({
   completed,
   settingsOpen,
   helpOpen,
+  showTimer,
+  elapsedMs,
   soundLabel,
   hintCells,
   selection,
@@ -194,9 +199,14 @@ export function GameScreen({
 
         <div className="mp-side">
           <div className="mp-game-info">
-            <span className="mp-count" data-testid="found-count">
-              Trouvés : {found.length} / {grid.words.length}
-            </span>
+            <div className="mp-game-status">
+              <span className="mp-count" data-testid="found-count">
+                Trouvés : {found.length} / {grid.words.length}
+              </span>
+              {showTimer && !completed && (
+                <span className="mp-timer">Temps : {formatDuration(elapsedMs)}</span>
+              )}
+            </div>
             <div className="mp-game-info-buttons">
               <button
                 type="button"

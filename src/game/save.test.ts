@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { THEMES, dailyThemeIndex } from "./grid";
-import { SAVE_KEY, defaultSave, loadSave, normalizeSave, persistSave, type SaveData } from "./save";
+import { SAVE_KEY, defaultSave, loadSave, normalizeSave, persistSave, resetProgress, type SaveData } from "./save";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -357,5 +357,70 @@ describe("sauvegarde de Mots a Plumer", () => {
     };
     expect(loadSave(broken)).toEqual(defaultSave());
     expect(() => persistSave(data, broken)).not.toThrow();
+  });
+
+  it("normalise l'affichage du chrono et le conserve", () => {
+    expect(defaultSave().showTimer).toBe(false);
+    expect(normalizeSave({ version: 2 }).showTimer).toBe(false);
+    expect(normalizeSave({ version: 2, showTimer: "oui" }).showTimer).toBe(false);
+    expect(normalizeSave({ version: 2, showTimer: 1 }).showTimer).toBe(false);
+    expect(normalizeSave({ version: 2, showTimer: true }).showTimer).toBe(true);
+    expect(normalizeSave({ version: 2, showTimer: false }).showTimer).toBe(false);
+    expect(normalizeSave({ version: 1, showTimer: true }).showTimer).toBe(true);
+    const storage = memoryStorage();
+    persistSave({ ...defaultSave(), showTimer: true }, storage);
+    expect(loadSave(storage).showTimer).toBe(true);
+  });
+
+  it("reinitialise la progression sans toucher aux reglages ni a la date du jour", () => {
+    const full: SaveData = {
+      ...defaultSave(),
+      soundEnabled: false,
+      volume: 35,
+      ambienceEnabled: false,
+      showTimer: true,
+      stats: { completed: 12, words: 80, perfect: 3, hintsUsed: 5, noHint: 7 },
+      themes: {
+        ...defaultSave().themes,
+        potager: { completed: 4, bestStars: 3, bestTimes: { easy: 12000 }, wordsFound: ["RADIS"] },
+      },
+      daily: {
+        lastDate: "2026-12-19",
+        streak: 4,
+        bestStreak: 6,
+        history: [
+          { date: "2026-12-18", themeIndex: 0, stars: 3, timeMs: 20000, hintsUsed: 0, mistakes: 0 },
+          { date: "2026-12-19", themeIndex: 1, stars: 2, timeMs: 30000, hintsUsed: 1, mistakes: 0 },
+        ],
+      },
+      achievements: ["first-grid", "streak-3"],
+      current: {
+        id: "free-0",
+        themeIndex: 0,
+        found: ["RADIS"],
+        mode: "free",
+        difficulty: "easy",
+        seedKey: "free-0",
+        startedAt: 42,
+        activeMs: 5000,
+        hintsUsed: 0,
+        mistakes: 0,
+        training: false,
+      },
+    };
+    const reset = resetProgress(full, "2026-12-19");
+    expect(reset.version).toBe(2);
+    expect(reset.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 });
+    expect(reset.themes).toEqual(defaultSave().themes);
+    expect(reset.achievements).toEqual([]);
+    expect(reset.daily).toEqual({ lastDate: "2026-12-19", streak: 0, bestStreak: 0, history: [] });
+    expect(reset.soundEnabled).toBe(false);
+    expect(reset.volume).toBe(35);
+    expect(reset.ambienceEnabled).toBe(false);
+    expect(reset.showTimer).toBe(true);
+    expect(reset.current).toEqual(full.current);
+    const otherDay = resetProgress(full, "2026-12-20");
+    expect(otherDay.daily).toEqual({ lastDate: null, streak: 0, bestStreak: 0, history: [] });
+    expect(otherDay.soundEnabled).toBe(false);
   });
 });
