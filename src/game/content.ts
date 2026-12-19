@@ -281,3 +281,7 @@ export function assetUrl(path: string): string {
 export function illustrationUrl(theme: Theme): string {
   return assetUrl(theme.illustration);
 }
+
+export function illustrationThumbUrl(theme: Theme): string {
+  return assetUrl(theme.illustration.replace(/^themes\//, "themes/thumbs/"));
+}

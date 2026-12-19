@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { THEMES as CONTENT_THEMES, assetUrl, definitionOf, illustrationUrl } from "./content";
+import { THEMES as CONTENT_THEMES, assetUrl, definitionOf, illustrationThumbUrl, illustrationUrl } from "./content";
 import { THEMES } from "./grid";
 
 const EXPECTED: { id: string; title: string; ambience: string; accent: string }[] = [
@@ -91,6 +91,9 @@ describe("contenu de Mots a Plumer", () => {
       expect(url.endsWith(`themes/${theme.id}.webp`)).toBe(true);
       expect(url).not.toContain("//");
       expect(url).toBe(assetUrl(theme.illustration));
+      const thumbUrl = illustrationThumbUrl(theme);
+      expect(thumbUrl.endsWith(`themes/thumbs/${theme.id}.webp`)).toBe(true);
+      expect(thumbUrl).not.toContain("//");
     }
     expect(assetUrl("/themes/potager.webp")).toBe(assetUrl("themes/potager.webp"));
     expect(assetUrl("audio/pluie.mp3").endsWith("audio/pluie.mp3")).toBe(true);
@@ -132,7 +135,9 @@ function webpSize(buffer: Buffer): { width: number; height: number } {
 describe("illustrations des themes", () => {
   it("fournit douze WebP 512 x 512 sous 50 Ko sans fichier orphelin", () => {
     expect(existsSync(THEMES_DIR)).toBe(true);
-    const files = readdirSync(THEMES_DIR).sort();
+    const files = readdirSync(THEMES_DIR)
+      .filter((name) => name.endsWith(".webp"))
+      .sort();
     expect(files).toEqual(CONTENT_THEMES.map((theme) => `${theme.id}.webp`).sort());
     for (const theme of CONTENT_THEMES) {
       expect(theme.illustration).toBe(`themes/${theme.id}.webp`);
@@ -141,5 +146,21 @@ describe("illustrations des themes", () => {
       expect(buffer.length).toBeLessThan(50 * 1024);
       expect(webpSize(buffer)).toEqual({ width: 512, height: 512 });
     }
+  });
+
+  it("fournit douze vignettes 192 x 192 legeres pour les affichages compacts", () => {
+    const thumbsDir = path.join(THEMES_DIR, "thumbs");
+    expect(existsSync(thumbsDir)).toBe(true);
+    const files = readdirSync(thumbsDir).sort();
+    expect(files).toEqual(CONTENT_THEMES.map((theme) => `${theme.id}.webp`).sort());
+    let total = 0;
+    for (const theme of CONTENT_THEMES) {
+      const buffer = readFileSync(path.join(thumbsDir, `${theme.id}.webp`));
+      expect(buffer.length).toBeGreaterThan(1500);
+      expect(buffer.length).toBeLessThan(8 * 1024);
+      expect(webpSize(buffer)).toEqual({ width: 192, height: 192 });
+      total += buffer.length;
+    }
+    expect(total).toBeLessThan(70 * 1024);
   });
 });

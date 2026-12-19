@@ -6,7 +6,7 @@ import type {
   RefObject,
 } from "react";
 import { formatDuration } from "../game/progress";
-import { illustrationUrl } from "../game/content";
+import { illustrationThumbUrl } from "../game/content";
 import { traceColorFor } from "../game/trace";
 import { DIFFICULTIES, cellKey, type Cell, type GeneratedGrid } from "../game/grid";
 import { FeatherBurst } from "./Feathers";
@@ -102,7 +102,7 @@ export function GameScreen({
         <div className="mp-game-title">
           <img
             className="mp-theme-thumb mp-game-thumb"
-            src={illustrationUrl(grid.theme)}
+            src={illustrationThumbUrl(grid.theme)}
             alt=""
             aria-hidden="true"
             width={40}

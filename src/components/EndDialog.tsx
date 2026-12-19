@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { illustrationUrl } from "../game/content";
+import { illustrationThumbUrl } from "../game/content";
 import { DIFFICULTIES, THEMES, type DifficultyId } from "../game/grid";
 import { ACHIEVEMENTS, formatDuration, type Stars } from "../game/progress";
 import { copyText, formatShareText } from "../game/share";
@@ -77,7 +77,7 @@ export function EndDialog({
           {theme && (
             <img
               className="mp-theme-thumb mp-panel-thumb"
-              src={illustrationUrl(theme)}
+              src={illustrationThumbUrl(theme)}
               alt=""
               width={96}
               height={96}

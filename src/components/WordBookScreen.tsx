@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { THEMES, definitionOf, illustrationUrl } from "../game/content";
+import { THEMES, definitionOf, illustrationThumbUrl } from "../game/content";
 import type { SaveData } from "../game/save";
 
 interface WordBookScreenProps {
@@ -63,10 +63,11 @@ export function WordBookScreen({ save, onBack }: WordBookScreenProps) {
               <div className="mp-wordbook-theme-head">
                 <img
                   className="mp-theme-thumb mp-wordbook-thumb"
-                  src={illustrationUrl(theme)}
+                  src={illustrationThumbUrl(theme)}
                   alt=""
                   width={48}
                   height={48}
+                  loading="lazy"
                   decoding="async"
                 />
                 <h2>{theme.title}</h2>

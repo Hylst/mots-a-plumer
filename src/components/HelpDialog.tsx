@@ -1,4 +1,4 @@
-import { illustrationUrl, THEMES } from "../game/content";
+import { illustrationThumbUrl, THEMES } from "../game/content";
 import { Modal } from "./Modal";
 
 interface HelpDialogProps {
@@ -80,7 +80,14 @@ export function HelpDialog({ onClose }: HelpDialogProps) {
         <div className="mp-help-gallery">
           {THEMES.map((theme) => (
             <figure key={theme.id}>
-              <img src={illustrationUrl(theme)} alt={theme.title} width={72} height={72} decoding="async" />
+              <img
+                src={illustrationThumbUrl(theme)}
+                alt={theme.title}
+                width={72}
+                height={72}
+                loading="lazy"
+                decoding="async"
+              />
               <figcaption>{theme.title}</figcaption>
             </figure>
           ))}

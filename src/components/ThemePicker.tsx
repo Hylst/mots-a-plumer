@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { illustrationUrl } from "../game/content";
+import { illustrationThumbUrl } from "../game/content";
 import { DIFFICULTIES, DIFFICULTY_ORDER, THEMES, type DifficultyId } from "../game/grid";
 import type { SaveData } from "../game/save";
 
@@ -54,7 +54,7 @@ export function ThemePicker({
               >
                 <img
                   className="mp-theme-thumb"
-                  src={illustrationUrl(theme)}
+                  src={illustrationThumbUrl(theme)}
                   alt=""
                   width={64}
                   height={64}

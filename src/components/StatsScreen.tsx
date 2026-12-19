@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { THEMES, illustrationUrl } from "../game/content";
+import { THEMES, illustrationThumbUrl } from "../game/content";
 import { DIFFICULTIES, DIFFICULTY_ORDER } from "../game/grid";
 import { achievementProgress, displayStreak, formatDuration, previousDateKey } from "../game/progress";
 import type { SaveData } from "../game/save";
@@ -124,10 +124,11 @@ export function StatsScreen({ save, todayKey, onBack, onWordBook }: StatsScreenP
                 <div className="mp-stats-theme-head">
                   <img
                     className="mp-theme-thumb mp-wordbook-thumb"
-                    src={illustrationUrl(theme)}
+                    src={illustrationThumbUrl(theme)}
                     alt=""
                     width={48}
                     height={48}
+                    loading="lazy"
                     decoding="async"
                   />
                   <h3>{theme.title}</h3>

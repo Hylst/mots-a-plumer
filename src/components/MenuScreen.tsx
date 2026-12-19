@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { illustrationUrl, type Theme } from "../game/content";
+import { illustrationThumbUrl, type Theme } from "../game/content";
 import { displayStreak } from "../game/progress";
 import type { SaveData } from "../game/save";
 import { StatsSummary } from "./StatsSummary";
@@ -90,7 +90,7 @@ export function MenuScreen({
       <div className="mp-day-card">
         <img
           className="mp-theme-thumb mp-day-thumb"
-          src={illustrationUrl(dailyTheme)}
+          src={illustrationThumbUrl(dailyTheme)}
           alt=""
           width={96}
           height={96}
