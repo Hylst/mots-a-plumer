@@ -1,10 +1,13 @@
 import type {
+  CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
   RefObject,
 } from "react";
+import { traceColorFor } from "../game/trace";
 import { DIFFICULTIES, cellKey, type Cell, type GeneratedGrid } from "../game/grid";
+import { TraceLayer } from "./TraceLayer";
 
 interface GameScreenProps {
   grid: GeneratedGrid;
@@ -15,6 +18,7 @@ interface GameScreenProps {
   completed: boolean;
   soundLabel: string;
   hintCells: string[];
+  selection: Cell[];
   selectedKeys: Set<string>;
   pendingKey: string;
   focusCell: Cell;
@@ -42,6 +46,7 @@ export function GameScreen({
   completed,
   soundLabel,
   hintCells,
+  selection,
   selectedKeys,
   pendingKey,
   focusCell,
@@ -60,9 +65,15 @@ export function GameScreen({
   children,
 }: GameScreenProps) {
   const foundKeys = new Set<string>();
-  for (const word of found) {
-    const placement = grid.placements.find((item) => item.word === word);
-    for (const cell of placement?.cells ?? []) foundKeys.add(cellKey(cell));
+  const foundTints = new Map<string, string>();
+  for (const placement of grid.placements) {
+    if (!found.includes(placement.word)) continue;
+    const color = traceColorFor(grid, placement.word);
+    for (const cell of placement.cells) {
+      const key = cellKey(cell);
+      foundKeys.add(key);
+      if (!foundTints.has(key)) foundTints.set(key, color);
+    }
   }
   const hintKeys = new Set(hintCells);
   return (
@@ -84,8 +95,9 @@ export function GameScreen({
 
       <div className="mp-play" inert={completed ? true : undefined}>
         <div className="mp-board">
-          <div
-            ref={gridRef}
+          <div className="mp-grid-wrap">
+            <div
+              ref={gridRef}
             className="mp-grid"
             data-size={grid.size}
             role="group"
@@ -112,6 +124,7 @@ export function GameScreen({
                 ]
                   .filter(Boolean)
                   .join(" ");
+                const tint = foundTints.get(key);
                 return (
                   <button
                     key={key}
@@ -120,6 +133,8 @@ export function GameScreen({
                     data-row={r}
                     data-col={c}
                     data-letter={letter}
+                    data-tint={tint}
+                    style={tint ? ({ "--mp-cell-tint": tint } as CSSProperties) : undefined}
                     tabIndex={focusCell.r === r && focusCell.c === c ? 0 : -1}
                     ref={(node) => {
                       cellRefs.current[key] = node;
@@ -135,6 +150,8 @@ export function GameScreen({
                 );
               }),
             )}
+            </div>
+            <TraceLayer size={grid.size} grid={grid} found={found} selection={selection} />
           </div>
         </div>
 
@@ -156,14 +173,22 @@ export function GameScreen({
           <ul className="mp-words" aria-label="Mots à trouver">
             {grid.words.map((word) => {
               const isFound = found.includes(word);
+              const color = traceColorFor(grid, word);
               return (
                 <li
                   key={word}
                   className={`mp-word ${isFound ? "found" : ""}`}
                   data-word={word}
                   data-found={isFound ? "true" : "false"}
+                  style={isFound ? ({ "--mp-word-color": color } as CSSProperties) : undefined}
                 >
-                  <span aria-hidden>{isFound ? "✓" : "·"}</span> {word}
+                  <span aria-hidden>{isFound ? "✓" : "·"}</span>
+                  <span
+                    className="mp-word-dot"
+                    aria-hidden="true"
+                    style={isFound ? { backgroundColor: color } : undefined}
+                  />
+                  {word}
                 </li>
               );
             })}

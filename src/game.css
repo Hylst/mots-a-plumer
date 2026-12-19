@@ -765,6 +765,15 @@ button {
   display: flex;
   justify-content: center;
   flex: 0 0 auto;
+  position: relative;
+}
+
+.mp-grid-wrap {
+  position: relative;
+  width: min(100%, 476px, calc(100dvh - 230px));
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  margin: 0 auto;
 }
 
 .mp-side {
@@ -782,7 +791,8 @@ button {
 }
 
 .mp-grid {
-  width: min(100%, 476px, calc(100dvh - 230px));
+  width: 100%;
+  height: 100%;
   display: grid;
   border-radius: 14px;
   overflow: hidden;
@@ -790,12 +800,11 @@ button {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  flex: 0 0 auto;
-  aspect-ratio: 1;
-  margin: 0 auto;
 }
 
 .mp-cell {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -829,12 +838,12 @@ button {
 }
 
 .mp-cell.found {
-  background: #dfeed4;
-  color: #2c5125;
+  background: color-mix(in srgb, var(--mp-cell-tint, #47653c) 22%, #fffdf6);
+  color: #24301f;
 }
 
 .mp-cell.selected.found {
-  background: #c7e0b8;
+  background: color-mix(in srgb, var(--mp-cell-tint, #47653c) 30%, #ffe9a8);
 }
 
 .mp-cell.hint {
@@ -849,7 +858,32 @@ button {
 .mp-cell:focus-visible {
   outline: 2px solid #2f7d78;
   outline-offset: -3px;
-  z-index: 1;
+  z-index: 3;
+}
+
+.mp-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.mp-trace-found {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: mp-trace-draw 250ms ease-out both;
+}
+
+@keyframes mp-trace-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .mp-words {
@@ -878,10 +912,18 @@ button {
 }
 
 .mp-word.found {
-  background: #47653c;
-  border-color: #2c4226;
-  color: #fff;
+  background: color-mix(in srgb, var(--mp-word-color, #47653c) 18%, #fffdf6);
+  border-color: var(--mp-word-color, #2c4226);
+  color: #24301f;
   text-decoration: line-through;
+}
+
+.mp-word-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #c9bda2;
+  flex: 0 0 auto;
 }
 
 .mp-message {
@@ -970,7 +1012,7 @@ button {
     flex: 0 0 auto;
     width: auto;
   }
-  .mp-grid {
+  .mp-grid-wrap {
     width: max(308px, min(calc(100dvh - 60px), calc(100vw - 250px), 476px));
   }
   .mp-side {
@@ -998,7 +1040,7 @@ button {
     min-height: 100dvh;
     overflow-y: auto;
   }
-  .mp-grid {
+  .mp-grid-wrap {
     width: 308px;
     min-width: 308px;
   }
@@ -1022,6 +1064,11 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mp-trace-found {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
   .mp-btn,
   .mp-cell,
   .mp-theme-card,

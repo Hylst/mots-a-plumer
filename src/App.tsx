@@ -725,6 +725,7 @@ export default function App() {
       completed={completed}
       soundLabel={soundLabel}
       hintCells={hintCells}
+      selection={selection}
       selectedKeys={selectedKeys}
       pendingKey={pendingKey}
       focusCell={focusCell}
