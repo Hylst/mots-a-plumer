@@ -956,6 +956,7 @@ button {
 }
 
 .mp-panel {
+  position: relative;
   width: min(430px, 100%);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
@@ -965,6 +966,11 @@ button {
   text-align: center;
   border: 2px solid rgba(71, 101, 60, 0.28);
   box-shadow: 0 18px 40px rgba(25, 31, 18, 0.4);
+}
+
+.mp-panel-content {
+  position: relative;
+  z-index: 1;
 }
 
 .mp-panel h2 {
@@ -1063,11 +1069,88 @@ button {
   }
 }
 
+.mp-feather-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+
+.mp-feather-particle {
+  position: absolute;
+  width: 10px;
+  height: 18px;
+  margin: -9px 0 0 -5px;
+  border-radius: 70% 30% 60% 40% / 60% 60% 40% 40%;
+  background: linear-gradient(150deg, #e6a08c 0%, #c75b45 55%, #9d4332 100%);
+  opacity: 0;
+  animation: mp-feather-burst 700ms ease-out forwards;
+  animation-delay: var(--delay, 0ms);
+  will-change: transform, opacity;
+}
+
+@keyframes mp-feather-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, -30px)) rotate(var(--rot, 40deg)) scale(1);
+  }
+}
+
+.mp-feather-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mp-feather-rain-particle {
+  position: absolute;
+  top: -24px;
+  width: 9px;
+  height: 16px;
+  border-radius: 70% 30% 60% 40% / 60% 60% 40% 40%;
+  background: linear-gradient(150deg, #f0c9a0 0%, #d9a441 60%, #b07f28 100%);
+  opacity: 0;
+  animation: mp-feather-rain 1100ms ease-in forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes mp-feather-rain {
+  0% {
+    opacity: 0;
+    transform: translateY(0) translateX(0) rotate(0deg);
+  }
+  12% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(340px) translateX(var(--drift, 12px)) rotate(var(--rot, 120deg));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mp-trace-found {
     animation: none;
     stroke-dasharray: none;
     stroke-dashoffset: 0;
+  }
+  .mp-feather-burst,
+  .mp-feather-rain {
+    display: none;
+  }
+  .mp-feather-particle,
+  .mp-feather-rain-particle {
+    animation: none;
   }
   .mp-btn,
   .mp-cell,

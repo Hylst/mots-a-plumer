@@ -91,6 +91,7 @@ export default function App() {
   const [hintCells, setHintCells] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [menuAlert, setMenuAlert] = useState("");
+  const [burst, setBurst] = useState<{ word: string; cells: Cell[]; size: number; key: number } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const menuPrimaryRef = useRef<HTMLButtonElement>(null);
@@ -103,6 +104,7 @@ export default function App() {
   const pointerRef = useRef<{ id: number; start: Cell } | null>(null);
   const audioRef = useRef<MotsAudio | null>(null);
   const hintTimerRef = useRef<number | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
   const accumulatedRef = useRef(0);
   const segmentStartRef = useRef<number | null>(null);
 
@@ -128,6 +130,14 @@ export default function App() {
     setHintCells([]);
   }, []);
 
+  const clearBurst = useCallback(() => {
+    if (burstTimerRef.current !== null) {
+      window.clearTimeout(burstTimerRef.current);
+      burstTimerRef.current = null;
+    }
+    setBurst(null);
+  }, []);
+
   const elapsedNow = useCallback((): number => {
     const running = segmentStartRef.current !== null ? Math.max(0, performance.now() - segmentStartRef.current) : 0;
     return Math.max(0, Math.floor(accumulatedRef.current + running));
@@ -148,6 +158,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       audioRef.current?.dispose();
     };
   }, []);
@@ -309,6 +320,7 @@ export default function App() {
     setPendingStart(null);
     setFocusCell({ r: 0, c: 0 });
     clearHint();
+    clearBurst();
     focusGridRef.current = true;
     setMessage(
       nextTraining
@@ -388,6 +400,7 @@ export default function App() {
     setSelection([]);
     setPendingStart(null);
     clearHint();
+    clearBurst();
     const active = gameRef.current;
     if (active && !active.result) {
       const timeMs = freezeChrono();
@@ -405,6 +418,14 @@ export default function App() {
     const active = gameRef.current;
     if (!active || active.result) return;
     if (!active.grid.words.includes(word)) return;
+    if (!active.found.includes(word)) {
+      if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
+      setBurst({ word, cells: cellsOfWord(active.grid, word), size: active.grid.size, key: Date.now() });
+      burstTimerRef.current = window.setTimeout(() => {
+        setBurst(null);
+        burstTimerRef.current = null;
+      }, 750);
+    }
     const nextFound = active.found.includes(word) ? active.found : [...active.found, word];
     const complete = nextFound.length === active.grid.words.length;
     const base = normalizeSave(saveRef.current);
@@ -726,6 +747,7 @@ export default function App() {
       soundLabel={soundLabel}
       hintCells={hintCells}
       selection={selection}
+      burst={burst}
       selectedKeys={selectedKeys}
       pendingKey={pendingKey}
       focusCell={focusCell}

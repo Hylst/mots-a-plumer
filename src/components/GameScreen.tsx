@@ -7,6 +7,7 @@ import type {
 } from "react";
 import { traceColorFor } from "../game/trace";
 import { DIFFICULTIES, cellKey, type Cell, type GeneratedGrid } from "../game/grid";
+import { FeatherBurst } from "./Feathers";
 import { TraceLayer } from "./TraceLayer";
 
 interface GameScreenProps {
@@ -19,6 +20,7 @@ interface GameScreenProps {
   soundLabel: string;
   hintCells: string[];
   selection: Cell[];
+  burst: { word: string; cells: Cell[]; size: number; key: number } | null;
   selectedKeys: Set<string>;
   pendingKey: string;
   focusCell: Cell;
@@ -47,6 +49,7 @@ export function GameScreen({
   soundLabel,
   hintCells,
   selection,
+  burst,
   selectedKeys,
   pendingKey,
   focusCell,
@@ -152,6 +155,7 @@ export function GameScreen({
             )}
             </div>
             <TraceLayer size={grid.size} grid={grid} found={found} selection={selection} />
+            {burst && <FeatherBurst key={burst.key} cells={burst.cells} size={burst.size} />}
           </div>
         </div>
 

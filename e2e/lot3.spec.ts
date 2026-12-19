@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { findPlacementsInDom, startFree, trackErrors } from "./helpers";
+import { dragPlacement, findPlacementsInDom, startFree, trackErrors } from "./helpers";
 
 const COLORS = ["#47653c", "#c75b45", "#2f7d78", "#8f5f12", "#6d3f6f", "#3d5b86"];
 
@@ -133,4 +133,71 @@ test("le calque de trace suit la selection et les mots trouves", async ({ page }
 
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
+});
+
+test("les plumes jaillissent a la decouverte et tombent a la fin de grille", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre", exact: true }).click();
+  const transitions = await page.locator(".mp-theme-card").evaluateAll((cards) =>
+    cards.map((card) => getComputedStyle(card).transitionDuration),
+  );
+  expect(transitions.length).toBe(12);
+  for (const value of transitions) {
+    expect(value.split(",").some((part) => parseFloat(part) > 0)).toBe(true);
+  }
+  await page.locator(".mp-theme-card").filter({ hasText: "Le potager" }).first().click();
+  await page.getByRole("button", { name: "Moyen", exact: true }).click();
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  const placements = await findPlacementsInDom(page);
+  await dragPlacement(page, placements[0]);
+  const burst = page.locator('.mp-feather-burst[aria-hidden="true"]');
+  await expect(burst).toHaveCount(1);
+  await expect(burst).toHaveCount(0, { timeout: 1600 });
+  for (const placement of placements.slice(1)) {
+    await dragPlacement(page, placement);
+    await page.waitForTimeout(80);
+  }
+  await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
+  await expect(page.locator('.mp-panel .mp-feather-rain[aria-hidden="true"]')).toHaveCount(1);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("mouvement reduit : pas de plumes et pas d'animation", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Partie libre", exact: true }).click();
+  const transitions = await page.locator(".mp-theme-card").evaluateAll((cards) =>
+    cards.map((card) => getComputedStyle(card).transitionDuration),
+  );
+  for (const value of transitions) {
+    expect(value).toBe("0s");
+  }
+  await page.locator(".mp-theme-card").filter({ hasText: "Le potager" }).first().click();
+  await page.getByRole("button", { name: "Moyen", exact: true }).click();
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  const placements = await findPlacementsInDom(page);
+  await dragPlacement(page, placements[0]);
+  const line = page.locator(`.mp-trace-found[data-word="${placements[0].word}"]`);
+  await expect(line).toHaveCount(1);
+  const animationName = await line.evaluate((node) => getComputedStyle(node).animationName);
+  expect(animationName).toBe("none");
+  await expect(page.locator(".mp-feather-burst")).toHaveCount(0);
+  for (const placement of placements.slice(1)) {
+    await dragPlacement(page, placement);
+    await page.waitForTimeout(80);
+  }
+  await expect(page.getByRole("dialog", { name: "Grille terminée" })).toBeVisible();
+  await expect(page.locator(".mp-trace-found")).toHaveCount(placements.length);
+  await expect(page.locator(".mp-panel .mp-feather-rain")).toHaveCount(0);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+  await context.close();
 });

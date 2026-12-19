@@ -1,6 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { DIFFICULTIES, type DifficultyId } from "../game/grid";
 import { ACHIEVEMENTS, formatDuration, type Stars } from "../game/progress";
+import { FeatherRain } from "./Feathers";
 
 export interface GameResult {
   stars: Stars;
@@ -48,6 +49,8 @@ export function EndDialog({
       onKeyDown={onKeyDown}
     >
       <div className="mp-panel" ref={panelRef}>
+        <FeatherRain />
+        <div className="mp-panel-content">
         <p className="mp-kicker">
           {result.themeTitle} · {DIFFICULTIES[result.difficulty].label}
         </p>
@@ -97,6 +100,7 @@ export function EndDialog({
           <button type="button" className="mp-btn" onClick={onMenu}>
             Menu
           </button>
+        </div>
         </div>
       </div>
     </div>
