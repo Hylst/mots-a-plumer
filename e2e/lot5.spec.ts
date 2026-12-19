@@ -319,3 +319,90 @@ test("l ecran statistiques reflete une partie jouee et l avancement des trophees
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });
+
+test("les raccourcis clavier sont listes dans la fenetre d aide", async ({ page }) => {
+  await page.goto("./");
+  await page.locator(".mp-menu-tools").getByRole("button", { name: "Aide", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Aide" });
+  await expect(dialog).toBeVisible();
+  const text = await dialog.innerText();
+  expect(text).toContain("Flèches : déplacer le focus dans la grille, bordures comprises.");
+  expect(text).toContain("Entrée ou Espace : sélectionner la case sous le focus.");
+  expect(text).toContain("H : demander un indice quand le focus est dans la grille.");
+  expect(text).toContain("Échap : annuler la sélection en cours ou fermer un dialogue.");
+});
+
+test("la grille repond aux fleches bornees, Espace, Entree, Echap et H pour l indice", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Facile");
+  const size = Number(await page.locator(".mp-grid").getAttribute("data-size"));
+  expect(size).toBeGreaterThan(1);
+  const cell = (r: number, c: number) => page.locator(`.mp-cell[data-row="${r}"][data-col="${c}"]`);
+  const hintButton = page.locator(".mp-game-info").getByRole("button", { name: /^Indice/ });
+  await expect(hintButton).toContainText("Indice (3)");
+
+  await cell(0, 0).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(cell(0, 0)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(cell(0, 0)).toBeFocused();
+  for (let i = 0; i < size + 1; i += 1) await page.keyboard.press("ArrowDown");
+  await expect(cell(size - 1, 0)).toBeFocused();
+  for (let i = 0; i < size + 1; i += 1) await page.keyboard.press("ArrowRight");
+  await expect(cell(size - 1, size - 1)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(cell(size - 1, size - 1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(cell(size - 1, size - 1)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(cell(size - 1, size - 2)).toBeFocused();
+
+  await cell(0, 0).focus();
+  await page.keyboard.press("Space");
+  await expect(cell(0, 0)).toHaveClass(/pending/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".mp-cell.pending")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(cell(0, 0)).toHaveClass(/pending/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".mp-cell.pending")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
+
+  await cell(0, 0).focus();
+  await page.keyboard.press("h");
+  await expect(hintButton).toContainText("Indice (2)");
+  await expect(page.locator(".mp-message")).toContainText("Indice : le mot commence en ligne");
+  await expect(page.locator(".mp-cell.hint")).toHaveCount(1);
+  await page.keyboard.press("Shift+H");
+  await expect(hintButton).toContainText("Indice (1)");
+
+  const settingsTrigger = page.locator(".mp-game").getByRole("button", { name: "Réglages", exact: true });
+  await settingsTrigger.click();
+  const settings = page.getByRole("dialog", { name: "Réglages" });
+  await expect(settings).toBeVisible();
+  await page.keyboard.press("h");
+  await page.keyboard.press("Escape");
+  await expect(settings).toHaveCount(0);
+  await expect(settingsTrigger).toBeFocused();
+  await expect(hintButton).toContainText("Indice (1)");
+
+  await page.locator(".mp-game-head").getByRole("button", { name: "Menu", exact: true }).focus();
+  await page.keyboard.press("h");
+  await expect(hintButton).toContainText("Indice (1)");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("Echap dans le carnet de mots revient au menu sur le bouton Carnet de mots", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  const trigger = page.getByRole("button", { name: "Carnet de mots", exact: true });
+  await trigger.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
+  await expect(trigger).toBeFocused();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});

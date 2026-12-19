@@ -143,6 +143,17 @@ export default function App() {
     setHintCells([]);
   }, []);
 
+  const cancelSelection = useCallback(() => {
+    pointerRef.current = null;
+    setPendingStart(null);
+    setSelection([]);
+    if (hintTimerRef.current !== null) {
+      window.clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = null;
+    }
+    setHintCells([]);
+  }, []);
+
   const clearBurst = useCallback(() => {
     if (burstTimerRef.current !== null) {
       window.clearTimeout(burstTimerRef.current);
@@ -308,22 +319,15 @@ export default function App() {
   }, [screen, game]);
 
   useEffect(() => {
-    if (screen !== "playing" || !game || game.result) return;
-    const cancelSelection = (event: KeyboardEvent) => {
+    if (screen !== "playing" || !game || game.result || settingsOpen || helpOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      pointerRef.current = null;
-      setPendingStart(null);
-      setSelection([]);
-      if (hintTimerRef.current !== null) {
-        window.clearTimeout(hintTimerRef.current);
-        hintTimerRef.current = null;
-      }
-      setHintCells([]);
+      cancelSelection();
     };
-    window.addEventListener("keydown", cancelSelection);
-    return () => window.removeEventListener("keydown", cancelSelection);
-  }, [screen, game]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [screen, game, settingsOpen, helpOpen, cancelSelection]);
 
   useEffect(() => {
     if (screen === "menu" && focusMenuRef.current) {
@@ -777,6 +781,18 @@ export default function App() {
   const handleGridKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const active = gameRef.current;
     if (!active || active.result) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelSelection();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if ((event.key === "h" || event.key === "H") && !event.repeat) {
+      event.preventDefault();
+      showHint();
+      return;
+    }
     const target = event.target as HTMLElement;
     const row = Number(target.dataset.row);
     const col = Number(target.dataset.col);
