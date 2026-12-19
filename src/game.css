@@ -509,6 +509,7 @@ button {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .mp-trophy-title {
@@ -541,6 +542,193 @@ button {
   font-size: 12px;
   line-height: 1.35;
   color: #4d4330;
+}
+
+.mp-trophy-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.mp-trophy-ratio {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4d3d1f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-trophy-progress-track {
+  flex: 1 1 auto;
+  min-width: 50px;
+  height: 10px;
+  border-radius: 999px;
+  background: #efe4c8;
+  border: 1px solid #8c7a52;
+  overflow: hidden;
+}
+
+.mp-trophy-progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #47653c;
+}
+
+/* ---------- ecran statistiques ---------- */
+.mp-stats-screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 32px;
+  background:
+    repeating-linear-gradient(0deg, rgba(71, 101, 60, 0.05) 0 2px, transparent 2px 28px),
+    linear-gradient(160deg, #fff9ec 0%, #f2e4c8 58%, #dcc9a3 100%);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.mp-stats-back {
+  align-self: flex-start;
+}
+
+.mp-stats-head {
+  max-width: 640px;
+  text-align: center;
+}
+
+.mp-stats-head h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 6vw, 44px);
+  line-height: 1.05;
+  color: #26351f;
+}
+
+.mp-stats-section {
+  width: min(100%, 720px);
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(71, 101, 60, 0.24);
+  border-radius: 14px;
+  background: rgba(255, 252, 244, 0.9);
+  text-align: left;
+}
+
+.mp-stats-section h2 {
+  margin: 0 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  color: #26351f;
+}
+
+.mp-stats-counters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #33422d;
+}
+
+.mp-stats-note {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4d4330;
+}
+
+.mp-stats-theme-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.mp-stats-theme {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(71, 101, 60, 0.24);
+  border-left: 5px solid var(--mp-olive);
+  border-radius: 12px;
+  background: #fffaf0;
+  text-align: left;
+}
+
+.mp-stats-theme-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.mp-stats-theme-head h3 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  color: #26351f;
+}
+
+.mp-stats-theme-head .mp-wordbook-count {
+  margin-left: auto;
+}
+
+.mp-stats-theme-meta {
+  margin: 6px 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4d4330;
+}
+
+.mp-stats-difficulties {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #3d4a32;
+}
+
+.mp-stats-difficulties li[data-done="true"] {
+  font-weight: 700;
+  color: #26351f;
+}
+
+.mp-stats-wordbook {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.mp-stats-wordbook .mp-stats-note {
+  margin: 0 0 4px;
+}
+
+@media (min-width: 480px) {
+  .mp-stats-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) {
+  .mp-stats-theme-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .mp-picker {

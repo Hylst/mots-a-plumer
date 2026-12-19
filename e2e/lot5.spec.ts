@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { completeGrid, startFree, trackErrors } from "./helpers";
 
 async function focusInDialog(page: Page) {
@@ -220,6 +221,101 @@ test("la reinitialisation des statistiques exige deux confirmations et garde les
   await expect(reloaded.getByRole("button", { name: /^Son/ })).toHaveAttribute("aria-pressed", "false");
   await expect(reloaded.getByRole("button", { name: /^Ambiance/ })).toHaveAttribute("aria-pressed", "false");
   await expect(reloaded.getByRole("button", { name: /^Afficher le chrono/ })).toHaveAttribute("aria-pressed", "true");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("l ecran statistiques s ouvre au clavier, revient au menu et ne deborde pas a 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  const trigger = page.locator(".mp-menu-tools").getByRole("button", { name: "Statistiques", exact: true });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Statistiques" })).toBeVisible();
+  const screen = page.locator(".mp-stats-screen");
+  await expect(screen.getByRole("button", { name: "Retour", exact: true })).toBeFocused();
+  for (const line of [
+    "Grilles terminées : 0",
+    "Mots trouvés : 0",
+    "Série en cours : 0 jour",
+    "Meilleure série : 0 jour",
+    "Indices utilisés : 0",
+    "Erreurs commises : 0",
+  ]) {
+    await expect(screen).toContainText(line);
+  }
+  await expect(screen.locator(".mp-week .mp-day")).toHaveCount(7);
+  await expect(screen.locator(".mp-stats-theme")).toHaveCount(12);
+  await expect(screen.locator(".mp-trophy")).toHaveCount(10);
+  await expect(screen.locator(".mp-trophy.unlocked")).toHaveCount(0);
+  const firstTrophy = screen.locator('.mp-trophy[data-achievement="first-grid"]');
+  await expect(firstTrophy).toContainText("Verrouillé");
+  await expect(firstTrophy).toContainText("0 / 1");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { level: 1, name: "Mots à Plumer" })).toBeVisible();
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await page.getByRole("button", { name: "Ouvrir le carnet de mots", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Statistiques" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour", exact: true }).click();
+  await expect(trigger).toBeFocused();
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+test("l ecran statistiques reflete une partie jouee et l avancement des trophees", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.goto("./");
+  await startFree(page, "Le potager", "Facile");
+  await completeGrid(page);
+  const endDialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(endDialog).toBeVisible();
+  await endDialog.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.locator(".mp-menu-tools").getByRole("button", { name: "Statistiques", exact: true }).click();
+  const screen = page.locator(".mp-stats-screen");
+  await expect(page.getByRole("heading", { level: 1, name: "Statistiques" })).toBeVisible();
+  for (const line of [
+    "Grilles terminées : 1",
+    "Mots trouvés : 6",
+    "Indices utilisés : 0",
+    "Erreurs commises : 0",
+    "Série en cours : 0 jour",
+    "Meilleure série : 0 jour",
+  ]) {
+    await expect(screen).toContainText(line);
+  }
+  const potager = screen.locator('.mp-stats-theme[data-theme="potager"]');
+  await expect(potager).toContainText("6 / 10 mots");
+  await expect(potager).toContainText("Grilles terminées : 1");
+  await expect(potager.locator('[data-difficulty="easy"]')).toHaveAttribute("data-done", "true");
+  await expect(potager.locator('[data-difficulty="easy"]')).not.toContainText("Pas encore terminé");
+  await expect(potager.locator('[data-difficulty="medium"]')).toHaveAttribute("data-done", "false");
+  await expect(potager.locator('[data-difficulty="medium"]')).toContainText("Pas encore terminé");
+  await expect(potager.locator('[data-difficulty="hard"]')).toContainText("Pas encore terminé");
+
+  const firstTrophy = screen.locator('.mp-trophy[data-achievement="first-grid"]');
+  await expect(firstTrophy).toHaveAttribute("data-unlocked", "true");
+  await expect(firstTrophy).toContainText("Obtenu");
+  await expect(firstTrophy).toContainText("1 / 1");
+  const tenTrophy = screen.locator('.mp-trophy[data-achievement="grids-10"]');
+  await expect(tenTrophy).toHaveAttribute("data-unlocked", "false");
+  await expect(tenTrophy).toContainText("Verrouillé");
+  await expect(tenTrophy).toContainText("1 / 10");
+  await expect(screen.locator(".mp-trophy.unlocked")).toHaveCount(3);
+  const bars = await screen
+    .locator(".mp-trophy-progress-bar")
+    .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).style.width));
+  expect(bars).toContain("100%");
+  expect(bars).toContain("10%");
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });

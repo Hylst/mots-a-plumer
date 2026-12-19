@@ -77,6 +77,51 @@ export function computeUnlockedAchievements(save: SaveData): string[] {
   return unlocked;
 }
 
+export interface AchievementProgress extends Achievement {
+  unlocked: boolean;
+  current: number;
+  target: number;
+  ratio: number;
+}
+
+export function achievementProgress(save: SaveData): AchievementProgress[] {
+  const unlocked = new Set(computeUnlockedAchievements(save));
+  const { stats, daily, themes } = save;
+  const themesDone = THEMES.filter((theme) => (themes[theme.id]?.completed ?? 0) >= 1).length;
+  const bestDifficultyCount = THEMES.reduce((best, theme) => {
+    const times = themes[theme.id]?.bestTimes ?? {};
+    const count = DIFFICULTY_ORDER.filter((difficulty) => {
+      const time = times[difficulty];
+      return typeof time === "number" && time > 0;
+    }).length;
+    return Math.max(best, count);
+  }, 0);
+  const metrics: Record<string, { current: number; target: number }> = {
+    "first-grid": { current: Math.min(stats.completed, 1), target: 1 },
+    "grids-10": { current: Math.min(stats.completed, 10), target: 10 },
+    "grids-50": { current: Math.min(stats.completed, 50), target: 50 },
+    "three-stars": { current: Math.min(stats.perfect, 1), target: 1 },
+    "no-hint": { current: Math.min(stats.noHint, 1), target: 1 },
+    "streak-3": { current: Math.min(daily.bestStreak, 3), target: 3 },
+    "streak-7": { current: Math.min(daily.bestStreak, 7), target: 7 },
+    "all-themes": { current: themesDone, target: THEMES.length },
+    "words-100": { current: Math.min(stats.words, 100), target: 100 },
+    "all-difficulties": { current: bestDifficultyCount, target: DIFFICULTY_ORDER.length },
+  };
+  return ACHIEVEMENTS.map((achievement) => {
+    const entry = metrics[achievement.id] ?? { current: 0, target: 1 };
+    const target = Math.max(1, entry.target);
+    const current = Math.max(0, Math.min(entry.current, target));
+    return {
+      ...achievement,
+      unlocked: unlocked.has(achievement.id),
+      current,
+      target,
+      ratio: Math.min(1, Math.max(0, current / target)),
+    };
+  });
+}
+
 function defaultThemeProgress(): ThemeProgress {
   return { completed: 0, bestStars: 0, bestTimes: {}, wordsFound: [] };
 }
@@ -123,6 +168,7 @@ export function recordCompletion(save: SaveData, input: CompletionInput): SaveDa
     perfect: save.stats.perfect + (input.stars === 3 ? 1 : 0),
     hintsUsed: save.stats.hintsUsed + input.hintsUsed,
     noHint: save.stats.noHint + (input.hintsUsed === 0 ? 1 : 0),
+    mistakes: (save.stats.mistakes ?? 0) + Math.max(0, input.mistakes),
   };
   const previousTheme = save.themes[theme.id] ?? defaultThemeProgress();
   const previousTime = previousTheme.bestTimes[input.difficulty];

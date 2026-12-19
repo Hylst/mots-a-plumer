@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DIFFICULTY_ORDER, THEMES } from "./grid";
 import {
   ACHIEVEMENTS,
+  achievementProgress,
   computeStars,
   computeUnlockedAchievements,
   displayStreak,
@@ -97,7 +98,7 @@ describe("progression de Mots a Plumer", () => {
   it("ne modifie rien pour un entrainement sauf current", () => {
     const save = withCurrent({
       ...defaultSave(),
-      stats: { completed: 2, words: 12, perfect: 1, hintsUsed: 3, noHint: 1 },
+      stats: { completed: 2, words: 12, perfect: 1, hintsUsed: 3, noHint: 1, mistakes: 4 },
     });
     const before = JSON.parse(JSON.stringify(save));
     const after = recordCompletion(save, completion({ training: true, mode: "daily", stars: 1, hintsUsed: 2 }));
@@ -113,7 +114,7 @@ describe("progression de Mots a Plumer", () => {
     const save = withCurrent(defaultSave());
     const after = recordCompletion(save, completion({ themeIndex: 0, difficulty: "medium", stars: 3, timeMs: 36000 }));
     expect(after.current).toBeNull();
-    expect(after.stats).toEqual({ completed: 1, words: 0, perfect: 1, hintsUsed: 0, noHint: 1 });
+    expect(after.stats).toEqual({ completed: 1, words: 0, perfect: 1, hintsUsed: 0, noHint: 1, mistakes: 0 });
     expect(after.themes.potager.completed).toBe(1);
     expect(after.themes.potager.bestStars).toBe(3);
     expect(after.themes.potager.bestTimes).toEqual({ medium: 36000 });
@@ -124,7 +125,7 @@ describe("progression de Mots a Plumer", () => {
   it("compte indice, erreurs et conserve le meilleur temps meme si la suite est moins bonne", () => {
     let save = defaultSave();
     save = recordCompletion(save, completion({ difficulty: "medium", stars: 2, timeMs: 50000, hintsUsed: 1, mistakes: 1 }));
-    expect(save.stats).toEqual({ completed: 1, words: 0, perfect: 0, hintsUsed: 1, noHint: 0 });
+    expect(save.stats).toEqual({ completed: 1, words: 0, perfect: 0, hintsUsed: 1, noHint: 0, mistakes: 1 });
     expect(save.themes.potager.bestTimes.medium).toBe(50000);
     save = recordCompletion(save, completion({ difficulty: "medium", stars: 1, timeMs: 80000, hintsUsed: 2, mistakes: 4 }));
     expect(save.themes.potager.bestTimes.medium).toBe(50000);
@@ -133,6 +134,7 @@ describe("progression de Mots a Plumer", () => {
     expect(save.stats.perfect).toBe(0);
     expect(save.stats.hintsUsed).toBe(3);
     expect(save.stats.noHint).toBe(0);
+    expect(save.stats.mistakes).toBe(5);
     save = recordCompletion(save, completion({ difficulty: "medium", stars: 3, timeMs: 30000 }));
     expect(save.themes.potager.bestTimes.medium).toBe(30000);
     expect(save.themes.potager.bestStars).toBe(3);
@@ -306,5 +308,66 @@ describe("progression de Mots a Plumer", () => {
     }
     expect(difficult.achievements).toContain("all-difficulties");
     expect(difficult.themes.potager.completed).toBe(3);
+  });
+
+  it("calcule l avancement de chaque trophee avec un ratio borne", () => {
+    const empty = achievementProgress(defaultSave());
+    expect(empty.map((item) => item.id)).toEqual(ACHIEVEMENTS.map((achievement) => achievement.id));
+    expect(empty).toHaveLength(ACHIEVEMENTS.length);
+    for (const item of empty) {
+      expect(item.title.length).toBeGreaterThan(0);
+      expect(item.description.length).toBeGreaterThan(0);
+      expect(item.unlocked).toBe(false);
+      expect(item.current).toBe(0);
+      expect(item.target).toBeGreaterThan(0);
+      expect(item.ratio).toBe(0);
+    }
+    const partial = achievementProgress({
+      ...defaultSave(),
+      stats: { ...defaultSave().stats, completed: 2, words: 10 },
+    });
+    const byId = new Map(partial.map((item) => [item.id, item]));
+    expect(byId.get("first-grid")).toMatchObject({ unlocked: true, current: 1, target: 1, ratio: 1 });
+    expect(byId.get("grids-10")).toMatchObject({ unlocked: false, current: 2, target: 10 });
+    expect(byId.get("grids-10")?.ratio).toBeCloseTo(0.2);
+    expect(byId.get("grids-50")).toMatchObject({ unlocked: false, current: 2, target: 50 });
+    expect(byId.get("grids-50")?.ratio).toBeCloseTo(0.04);
+    expect(byId.get("words-100")).toMatchObject({ unlocked: false, current: 10, target: 100 });
+    expect(byId.get("words-100")?.ratio).toBeCloseTo(0.1);
+    expect(byId.get("all-themes")).toMatchObject({ unlocked: false, current: 0, target: THEMES.length });
+    expect(byId.get("all-difficulties")).toMatchObject({ unlocked: false, current: 0, target: 3 });
+    expect(byId.get("three-stars")).toMatchObject({ unlocked: false, current: 0, target: 1 });
+    expect(byId.get("no-hint")).toMatchObject({ unlocked: false, current: 0, target: 1 });
+    expect(byId.get("streak-3")).toMatchObject({ unlocked: false, current: 0, target: 3 });
+    expect(byId.get("streak-7")).toMatchObject({ unlocked: false, current: 0, target: 7 });
+
+    const themesFull = { ...defaultSave().themes };
+    for (const theme of THEMES) themesFull[theme.id] = { ...themesFull[theme.id], completed: 1 };
+    themesFull.potager = {
+      ...themesFull.potager,
+      bestTimes: { easy: 1000, medium: 2000, hard: 3000 },
+      bestStars: 3,
+    };
+    const full = achievementProgress({
+      ...defaultSave(),
+      stats: { completed: 50, words: 100, perfect: 1, hintsUsed: 0, noHint: 1, mistakes: 0 },
+      daily: { lastDate: "2026-12-19", streak: 7, bestStreak: 7, history: [] },
+      themes: themesFull,
+    });
+    for (const item of full) {
+      expect(item.unlocked).toBe(true);
+      expect(item.current).toBe(item.target);
+      expect(item.ratio).toBe(1);
+    }
+    const clamped = achievementProgress({
+      ...defaultSave(),
+      stats: { completed: 999, words: 5000, perfect: 99, hintsUsed: 0, noHint: 99, mistakes: 0 },
+      daily: { lastDate: "2026-12-19", streak: 30, bestStreak: 30, history: [] },
+      themes: themesFull,
+    });
+    for (const item of clamped) {
+      expect(item.ratio).toBeGreaterThanOrEqual(0);
+      expect(item.ratio).toBeLessThanOrEqual(1);
+    }
   });
 });

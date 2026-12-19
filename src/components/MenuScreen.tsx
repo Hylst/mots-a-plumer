@@ -16,12 +16,14 @@ interface MenuScreenProps {
   helpOpen: boolean;
   menuPrimaryRef: RefObject<HTMLButtonElement | null>;
   menuWordBookRef: RefObject<HTMLButtonElement | null>;
+  menuStatsRef: RefObject<HTMLButtonElement | null>;
   onDaily: () => void;
   onFree: () => void;
   onResume: () => void;
   onToggleSound: () => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
+  onStats: () => void;
   onWordBook: () => void;
 }
 
@@ -36,12 +38,14 @@ export function MenuScreen({
   helpOpen,
   menuPrimaryRef,
   menuWordBookRef,
+  menuStatsRef,
   onDaily,
   onFree,
   onResume,
   onToggleSound,
   onOpenSettings,
   onOpenHelp,
+  onStats,
   onWordBook,
 }: MenuScreenProps) {
   const dailyStatus = dailyDoneToday ? "Terminée aujourd'hui, rejouer en entraînement" : "À jouer aujourd'hui";
@@ -134,6 +138,9 @@ export function MenuScreen({
         </button>
         <button type="button" className="mp-btn small" onClick={onOpenSettings}>
           Réglages
+        </button>
+        <button ref={menuStatsRef} type="button" className="mp-btn small" onClick={onStats}>
+          Statistiques
         </button>
         <button type="button" className="mp-btn small" onClick={onOpenHelp}>
           Aide

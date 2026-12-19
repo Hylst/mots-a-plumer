@@ -5,6 +5,7 @@ import { GameScreen } from "./components/GameScreen";
 import { HelpDialog } from "./components/HelpDialog";
 import { MenuScreen } from "./components/MenuScreen";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { StatsScreen } from "./components/StatsScreen";
 import { ThemePicker } from "./components/ThemePicker";
 import { WordBookScreen } from "./components/WordBookScreen";
 import { MotsAudio } from "./game/audio";
@@ -33,7 +34,7 @@ import {
 import { loadSave, normalizeSave, persistSave, resetProgress, type CurrentPuzzle, type SaveData } from "./game/save";
 import "./game.css";
 
-type Screen = "menu" | "themes" | "playing" | "wordbook";
+type Screen = "menu" | "themes" | "playing" | "wordbook" | "stats";
 
 interface ActiveGame {
   grid: GeneratedGrid;
@@ -101,9 +102,11 @@ export default function App() {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuPrimaryRef = useRef<HTMLButtonElement>(null);
   const menuWordBookRef = useRef<HTMLButtonElement>(null);
-  const wordbookReturnRef = useRef<"menu" | "end">("menu");
+  const menuStatsRef = useRef<HTMLButtonElement>(null);
+  const wordbookReturnRef = useRef<"menu" | "end" | "stats">("menu");
   const focusMenuRef = useRef(false);
   const focusWordBookRef = useRef(false);
+  const focusStatsRef = useRef(false);
   const focusGridRef = useRef(false);
   const cellRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const pointerRef = useRef<{ id: number; start: Cell } | null>(null);
@@ -336,9 +339,33 @@ export default function App() {
     }
   }, [screen]);
 
+  useEffect(() => {
+    if (screen === "menu" && focusStatsRef.current) {
+      focusStatsRef.current = false;
+      menuStatsRef.current?.focus();
+    }
+  }, [screen]);
+
   const openWordBookFromMenu = () => {
     audioRef.current?.click();
     wordbookReturnRef.current = "menu";
+    setScreen("wordbook");
+  };
+
+  const openStats = () => {
+    audioRef.current?.click();
+    setScreen("stats");
+  };
+
+  const closeStats = useCallback(() => {
+    audioRef.current?.click();
+    focusStatsRef.current = true;
+    setScreen("menu");
+  }, []);
+
+  const openWordBookFromStats = () => {
+    audioRef.current?.click();
+    wordbookReturnRef.current = "stats";
     setScreen("wordbook");
   };
 
@@ -346,6 +373,10 @@ export default function App() {
     audioRef.current?.click();
     if (wordbookReturnRef.current === "end") {
       setScreen("playing");
+      return;
+    }
+    if (wordbookReturnRef.current === "stats") {
+      setScreen("stats");
       return;
     }
     focusWordBookRef.current = true;
@@ -810,12 +841,14 @@ export default function App() {
           helpOpen={helpOpen}
           menuPrimaryRef={menuPrimaryRef}
           menuWordBookRef={menuWordBookRef}
+          menuStatsRef={menuStatsRef}
           onDaily={startDaily}
           onFree={openThemes}
           onResume={resumePuzzle}
           onToggleSound={toggleSound}
           onOpenSettings={openSettings}
           onOpenHelp={openHelp}
+          onStats={openStats}
           onWordBook={openWordBookFromMenu}
         />
         {settingsOpen && (
@@ -828,6 +861,17 @@ export default function App() {
 
   if (screen === "wordbook") {
     return <WordBookScreen save={save} onBack={closeWordBook} />;
+  }
+
+  if (screen === "stats") {
+    return (
+      <StatsScreen
+        save={save}
+        todayKey={todayKey}
+        onBack={closeStats}
+        onWordBook={openWordBookFromStats}
+      />
+    );
   }
 
   if (screen === "themes") {

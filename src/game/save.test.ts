@@ -22,7 +22,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     expect(base.soundEnabled).toBe(true);
     expect(base.volume).toBe(60);
     expect(base.ambienceEnabled).toBe(true);
-    expect(base.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 });
+    expect(base.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0, mistakes: 0 });
     expect(base.daily).toEqual({ lastDate: null, streak: 0, bestStreak: 0, history: [] });
     expect(base.achievements).toEqual([]);
     expect(base.current).toBeNull();
@@ -48,7 +48,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     });
     expect(save.version).toBe(2);
     expect(save.soundEnabled).toBe(false);
-    expect(save.stats).toEqual({ completed: 2, words: 9, perfect: 0, hintsUsed: 0, noHint: 0 });
+    expect(save.stats).toEqual({ completed: 2, words: 9, perfect: 0, hintsUsed: 0, noHint: 0, mistakes: 0 });
     expect(save.current).toEqual({
       id: "free-0",
       themeIndex: 0,
@@ -120,7 +120,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     const save = normalizeSave({
       version: 2,
       soundEnabled: "oui",
-      stats: { completed: -4, words: 1e12, perfect: 2.7, hintsUsed: "x", noHint: 5 },
+      stats: { completed: -4, words: 1e12, perfect: 2.7, hintsUsed: "x", noHint: 5, mistakes: -3 },
       themes: {
         potager: {
           completed: -2,
@@ -141,7 +141,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     });
     expect(save.version).toBe(2);
     expect(save.soundEnabled).toBe(true);
-    expect(save.stats).toEqual({ completed: 0, words: 1_000_000, perfect: 2, hintsUsed: 0, noHint: 5 });
+    expect(save.stats).toEqual({ completed: 0, words: 1_000_000, perfect: 2, hintsUsed: 0, noHint: 5, mistakes: 0 });
     expect(Object.keys(save.themes).sort()).toEqual(THEMES.map((theme) => theme.id).sort());
     expect(save.themes.potager).toEqual({
       completed: 0,
@@ -302,7 +302,7 @@ describe("sauvegarde de Mots a Plumer", () => {
       [SAVE_KEY]: JSON.stringify({
         version: 2,
         soundEnabled: false,
-        stats: { completed: 3, words: 12, perfect: 1, hintsUsed: 2, noHint: 2 },
+        stats: { completed: 3, words: 12, perfect: 1, hintsUsed: 2, noHint: 2, mistakes: 3 },
         achievements: ["first-grid"],
       }),
     });
@@ -326,7 +326,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     const data: SaveData = {
       ...base,
       soundEnabled: false,
-      stats: { completed: -3, words: 14.9, perfect: 1, hintsUsed: 2, noHint: 3 },
+      stats: { completed: -3, words: 14.9, perfect: 1, hintsUsed: 2, noHint: 3, mistakes: 4 },
       current: {
         id: "free-12",
         themeIndex: 2,
@@ -346,6 +346,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     expect(stored.version).toBe(2);
     expect(stored.stats.completed).toBe(0);
     expect(stored.stats.words).toBe(14);
+    expect(stored.stats.mistakes).toBe(4);
     expect(loadSave(storage)).toEqual(normalizeSave(data));
     const broken = {
       getItem: () => {
@@ -379,7 +380,7 @@ describe("sauvegarde de Mots a Plumer", () => {
       volume: 35,
       ambienceEnabled: false,
       showTimer: true,
-      stats: { completed: 12, words: 80, perfect: 3, hintsUsed: 5, noHint: 7 },
+      stats: { completed: 12, words: 80, perfect: 3, hintsUsed: 5, noHint: 7, mistakes: 9 },
       themes: {
         ...defaultSave().themes,
         potager: { completed: 4, bestStars: 3, bestTimes: { easy: 12000 }, wordsFound: ["RADIS"] },
@@ -410,7 +411,7 @@ describe("sauvegarde de Mots a Plumer", () => {
     };
     const reset = resetProgress(full, "2026-12-19");
     expect(reset.version).toBe(2);
-    expect(reset.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 });
+    expect(reset.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0, mistakes: 0 });
     expect(reset.themes).toEqual(defaultSave().themes);
     expect(reset.achievements).toEqual([]);
     expect(reset.daily).toEqual({ lastDate: "2026-12-19", streak: 0, bestStreak: 0, history: [] });

@@ -22,6 +22,7 @@ export interface SaveStats {
   perfect: number;
   hintsUsed: number;
   noHint: number;
+  mistakes: number;
 }
 
 export interface ThemeProgress {
@@ -93,7 +94,7 @@ export function defaultSave(): SaveData {
     volume: DEFAULT_VOLUME,
     ambienceEnabled: true,
     showTimer: false,
-    stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 },
+    stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0, mistakes: 0 },
     themes: defaultThemes(),
     daily: { lastDate: null, streak: 0, bestStreak: 0, history: [] },
     achievements: [],
@@ -323,6 +324,7 @@ export function normalizeSave(raw: unknown): SaveData {
         perfect: explicitCount(stats.perfect),
         hintsUsed: explicitCount(stats.hintsUsed),
         noHint: explicitCount(stats.noHint),
+        mistakes: explicitCount(stats.mistakes),
       },
       themes: normalizeThemes(data.themes),
       daily: normalizeDaily(data.daily),
@@ -342,6 +344,7 @@ export function normalizeSave(raw: unknown): SaveData {
       perfect: 0,
       hintsUsed: 0,
       noHint: 0,
+      mistakes: 0,
     },
     themes: defaultThemes(),
     daily: normalizeLegacyDaily(data.dailyDone),
@@ -353,7 +356,7 @@ export function normalizeSave(raw: unknown): SaveData {
 export function resetProgress(save: SaveData, nowKey: string): SaveData {
   return normalizeSave({
     ...save,
-    stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 },
+    stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0, mistakes: 0 },
     themes: defaultThemes(),
     daily: {
       lastDate: save.daily.lastDate === nowKey ? nowKey : null,
