@@ -23,6 +23,7 @@ body {
   background: #1f2a1b;
   color: var(--mp-ink);
   font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
 }
 
 button {
@@ -167,7 +168,7 @@ button {
 
 .mp-btn.small {
   min-height: 44px;
-  min-width: 0;
+  min-width: 44px;
   padding: 8px 12px;
   font-size: 13px;
 }
@@ -1380,6 +1381,11 @@ button {
   outline: none;
 }
 
+.mp-modal:focus-visible {
+  outline: 3px solid #2f7d78;
+  outline-offset: 2px;
+}
+
 .mp-modal h2 {
   margin: 0 0 6px;
   text-align: center;
@@ -1467,6 +1473,11 @@ button {
   margin: 2px 0 0;
   accent-color: #47653c;
   cursor: pointer;
+}
+
+.mp-setting-volume input[type="range"]:focus-visible {
+  outline: 2px solid #3d5733;
+  outline-offset: 2px;
 }
 
 .mp-modal-actions {
@@ -1621,7 +1632,7 @@ button {
     border-radius: 8px;
   }
   .mp-game-head .mp-btn.small {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 10px;
   }
   .mp-play {
