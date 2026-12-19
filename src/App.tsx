@@ -219,6 +219,7 @@ export default function App() {
   useEffect(() => {
     if (screen === "playing" && game?.result) {
       panelRef.current?.querySelector<HTMLElement>(".mp-actions .mp-btn.primary")?.focus();
+      if (panelRef.current) panelRef.current.scrollTop = 0;
     }
   }, [screen, game?.result]);
 
