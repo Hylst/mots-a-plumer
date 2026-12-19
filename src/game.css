@@ -56,6 +56,21 @@ button {
   max-width: 720px;
 }
 
+.mp-menu-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mp-feather-motif {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 2px;
+  transform: rotate(-8deg);
+  filter: drop-shadow(0 2px 1px rgba(58, 48, 25, 0.18));
+}
+
 .mp-kicker {
   margin: 0 0 4px;
   font-size: 12px;
@@ -99,6 +114,10 @@ button {
   justify-content: center;
   gap: 10px;
   margin-top: 4px;
+}
+
+.mp-menu-actions {
+  width: min(100%, 620px);
 }
 
 .mp-btn {
@@ -206,7 +225,19 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(71, 101, 60, 0.2);
+  background: rgba(255, 250, 238, 0.78);
+  box-shadow: 0 2px 0 rgba(58, 48, 25, 0.1);
+}
+
+.mp-summary .mp-stats {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-weight: 700;
 }
 
 .mp-week {
@@ -583,16 +614,47 @@ button {
 }
 
 .mp-day-card {
-  width: min(100%, 520px);
+  width: min(100%, 560px);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
-  border-radius: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
   border: 1px solid rgba(71, 101, 60, 0.24);
-  background: rgba(255, 252, 244, 0.86);
+  background: rgba(255, 252, 244, 0.9);
   box-shadow: 0 2px 0 rgba(58, 48, 25, 0.14);
   text-align: left;
+}
+
+.mp-day-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-day-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6c5a33;
+}
+
+.mp-day-date {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  line-height: 1.2;
+  color: #26351f;
+}
+
+.mp-day-streak {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c5125;
 }
 
 .mp-day-thumb {
@@ -740,6 +802,21 @@ button {
   }
 }
 
+@media (min-width: 700px) {
+  .mp-theme-section {
+    width: min(100%, 900px);
+  }
+  .mp-theme-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .mp-theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 620px) {
   .mp-trophy-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -771,8 +848,19 @@ button {
 }
 
 .mp-game-title {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
   line-height: 1.1;
+}
+
+.mp-game-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
 .mp-game-title h1 {
@@ -786,6 +874,12 @@ button {
   color: #6b5a36;
   text-transform: uppercase;
   letter-spacing: 0.12em;
+}
+
+.mp-game-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
 }
 
 .mp-game-info {
@@ -966,6 +1060,13 @@ button {
   text-decoration: line-through;
 }
 
+.mp-word-check {
+  width: 10px;
+  display: inline-flex;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
 .mp-word-dot {
   width: 8px;
   height: 8px;
@@ -1044,13 +1145,21 @@ button {
     max-width: none;
   }
   .mp-game-head .mp-game-title {
-    display: flex;
+    gap: 6px;
+  }
+  .mp-game-head .mp-game-heading {
+    flex-direction: row;
     align-items: baseline;
     gap: 8px;
   }
-  .mp-game-head .mp-game-title p {
+  .mp-game-head .mp-game-heading p {
     margin: 0;
     font-size: 11px;
+  }
+  .mp-game-head .mp-game-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
   .mp-game-head .mp-btn.small {
     min-height: 36px;
@@ -1230,6 +1339,11 @@ button {
   }
   .mp-game-title h1 {
     font-size: 17px;
+  }
+  .mp-game-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
   }
   .mp-game-title p {
     font-size: 11px;

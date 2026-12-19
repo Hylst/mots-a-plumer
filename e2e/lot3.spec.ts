@@ -263,3 +263,150 @@ test("les illustrations des themes sont integrees sans masquer les lettres", asy
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
 });
+
+test("le menu et l'ecran de jeu exposent leur structure refondue", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./");
+  const hero = page.locator(".mp-menu-hero");
+  await expect(hero).toBeVisible();
+  await expect(hero.getByRole("heading", { name: "Mots à Plumer" })).toBeVisible();
+  await expect(hero.locator(".mp-tagline")).toContainText("La grille qui picore les lettres");
+  await expect(hero.locator('.mp-feather-motif[aria-hidden="true"]')).toHaveCount(1);
+  const dayCard = page.locator(".mp-day-card").first();
+  await expect(dayCard).toBeVisible();
+  const dayThumb = dayCard.locator(".mp-day-thumb");
+  await expect(dayThumb).toHaveAttribute("alt", "");
+  await expect
+    .poll(() => dayThumb.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  const expectedDate = await page.evaluate(() =>
+    new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }),
+  );
+  await expect(dayCard.locator(".mp-day-date")).toContainText(expectedDate);
+  await expect(dayCard.locator(".mp-daily-note")).toContainText("À jouer aujourd'hui");
+  await expect(dayCard.locator(".mp-day-streak")).toContainText("Série : 0 jour");
+  const actions = page.locator(".mp-menu-actions");
+  await expect(actions).toBeVisible();
+  const daily = actions.getByRole("button", { name: /^Grille du jour :/ });
+  await expect(daily).toBeVisible();
+  await expect(actions.getByRole("button", { name: "Partie libre", exact: true })).toBeVisible();
+  const tools = page.locator(".mp-menu-tools");
+  await expect(tools).toBeVisible();
+  await expect(tools.getByRole("button", { name: "Carnet de mots", exact: true })).toBeVisible();
+  await expect(tools.getByRole("button", { name: "Couper le son", exact: true })).toBeVisible();
+  await expect(page.locator(".mp-summary .mp-stats")).toContainText("Grilles terminées : 0");
+  await expect(page.locator(".mp-trophies")).toBeVisible();
+  await expect(page.locator(".mp-credit")).toContainText("Graphismes et illustrations générés par IA");
+
+  await startFree(page, "Le potager", "Moyen");
+  const head = page.locator(".mp-game-head");
+  await expect(head.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+  const gameThumb = head.locator(".mp-game-thumb");
+  await expect(gameThumb).toHaveCount(1);
+  await expect(gameThumb).toHaveAttribute("aria-hidden", "true");
+  await expect
+    .poll(() => gameThumb.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(head.locator(".mp-game-title p")).toContainText("Le potager");
+  await expect(head.locator(".mp-game-title p")).toContainText("Moyen");
+  await expect(head.getByRole("button", { name: "Couper le son", exact: true })).toBeVisible();
+  await expect(page.locator(".mp-game-info")).toContainText("Trouvés : 0 / 6");
+  await expect(page.locator(".mp-game-info").getByRole("button", { name: "Indice (2)" })).toBeVisible();
+  const placements = await findPlacementsInDom(page);
+  await dragPlacement(page, placements[0]);
+  const foundWord = page.locator(`.mp-word[data-word="${placements[0].word}"]`);
+  await expect(foundWord).toHaveAttribute("data-found", "true");
+  await expect(foundWord.locator(".mp-word-check")).toHaveText("✓");
+  await expect(foundWord.locator(".mp-word-dot")).toHaveCount(1);
+  await expect(page.locator(".mp-message")).toHaveAttribute("role", "status");
+  await expect(page.locator(".mp-message")).toHaveAttribute("aria-live", "polite");
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
+});
+
+const REFONTE_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 900 },
+  { width: 1440, height: 900 },
+];
+
+for (const viewport of REFONTE_VIEWPORTS) {
+  test(`refonte lisible en ${viewport.width} x ${viewport.height}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: test.info().project.use.baseURL,
+      viewport,
+      hasTouch: viewport.width <= 900,
+    });
+    const page = await context.newPage();
+    const tracker = await trackErrors(page);
+    await page.goto("./");
+    const menu = await page.evaluate(() => {
+      const width = window.innerWidth;
+      const targets = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".mp-menu-actions .mp-btn, .mp-menu-tools .mp-btn",
+        ),
+      ).map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, height: rect.height, width: rect.width };
+      });
+      const card = document.querySelector(".mp-day-card")!.getBoundingClientRect();
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: width,
+        card: { left: card.left, right: card.right },
+        targets,
+      };
+    });
+    expect(menu.scrollWidth).toBeLessThanOrEqual(menu.innerWidth + 1);
+    expect(menu.card.left).toBeGreaterThanOrEqual(-0.5);
+    expect(menu.card.right).toBeLessThanOrEqual(menu.innerWidth + 0.5);
+    expect(menu.targets.length).toBeGreaterThanOrEqual(3);
+    for (const target of menu.targets) {
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      expect(target.left).toBeGreaterThanOrEqual(-0.5);
+      expect(target.right).toBeLessThanOrEqual(menu.innerWidth + 0.5);
+    }
+    await startFree(page, "Le potager", "Moyen");
+    const layout = await page.evaluate(() => {
+      const grid = document.querySelector(".mp-grid")!.getBoundingClientRect();
+      const message = document.querySelector(".mp-message")!.getBoundingClientRect();
+      const thumb = document.querySelector(".mp-game-thumb") as HTMLImageElement | null;
+      const buttons = Array.from(
+        document.querySelectorAll<HTMLElement>(".mp-game-head .mp-btn, .mp-game-info .mp-btn"),
+      ).map((node) => node.getBoundingClientRect());
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        grid: { width: grid.width, height: grid.height, top: grid.top, bottom: grid.bottom, left: grid.left, right: grid.right },
+        message: { left: message.left, right: message.right, top: message.top, bottom: message.bottom },
+        thumbLoaded: Boolean(thumb && thumb.complete && thumb.naturalWidth > 0),
+        buttonHeights: buttons.map((rect) => rect.height),
+      };
+    });
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+    expect(Math.abs(layout.grid.width - layout.grid.height)).toBeLessThanOrEqual(1.5);
+    expect(layout.grid.left).toBeGreaterThanOrEqual(-0.5);
+    expect(layout.grid.right).toBeLessThanOrEqual(layout.innerWidth + 0.5);
+    expect(layout.message.left).toBeGreaterThanOrEqual(-0.5);
+    expect(layout.message.right).toBeLessThanOrEqual(layout.innerWidth + 0.5);
+    expect(layout.thumbLoaded).toBe(true);
+    for (const height of layout.buttonHeights) {
+      expect(height).toBeGreaterThanOrEqual(36);
+    }
+    if (viewport.width === 390 && viewport.height === 844) {
+      expect(layout.grid.bottom).toBeLessThanOrEqual(layout.innerHeight + 1);
+      expect(layout.message.bottom).toBeLessThanOrEqual(layout.innerHeight + 1);
+    }
+    if (viewport.width >= 1280) {
+      expect(layout.grid.width).toBeLessThanOrEqual(477);
+    }
+    expect(tracker.errors).toEqual([]);
+    expect(tracker.external).toEqual([]);
+    await context.close();
+  });
+}

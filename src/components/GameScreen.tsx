@@ -5,6 +5,7 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
+import { illustrationUrl } from "../game/content";
 import { traceColorFor } from "../game/trace";
 import { DIFFICULTIES, cellKey, type Cell, type GeneratedGrid } from "../game/grid";
 import { FeatherBurst } from "./Feathers";
@@ -86,10 +87,21 @@ export function GameScreen({
           Menu
         </button>
         <div className="mp-game-title">
-          <h1>Mots à Plumer</h1>
-          <p>
-            {grid.theme.title} · {DIFFICULTIES[grid.difficulty].label}
-          </p>
+          <img
+            className="mp-theme-thumb mp-game-thumb"
+            src={illustrationUrl(grid.theme)}
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            decoding="async"
+          />
+          <div className="mp-game-heading">
+            <h1>Mots à Plumer</h1>
+            <p>
+              {grid.theme.title} · {DIFFICULTIES[grid.difficulty].label}
+            </p>
+          </div>
         </div>
         <button type="button" className="mp-btn small" onClick={onToggleSound}>
           {soundLabel}
@@ -186,7 +198,9 @@ export function GameScreen({
                   data-found={isFound ? "true" : "false"}
                   style={isFound ? ({ "--mp-word-color": color } as CSSProperties) : undefined}
                 >
-                  <span aria-hidden>{isFound ? "✓" : "·"}</span>
+                  <span className="mp-word-check" aria-hidden>
+                    {isFound ? "✓" : "·"}
+                  </span>
                   <span
                     className="mp-word-dot"
                     aria-hidden="true"

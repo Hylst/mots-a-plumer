@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { illustrationUrl, type Theme } from "../game/content";
+import { displayStreak } from "../game/progress";
 import type { SaveData } from "../game/save";
 import { StatsSummary } from "./StatsSummary";
 import { TrophyList } from "./TrophyList";
@@ -36,9 +37,35 @@ export function MenuScreen({
   onWordBook,
 }: MenuScreenProps) {
   const dailyStatus = dailyDoneToday ? "Terminée aujourd'hui, rejouer en entraînement" : "À jouer aujourd'hui";
+  const dateLabel = new Date().toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const streak = displayStreak(save.daily, todayKey);
   return (
     <main className="mp-app mp-menu">
-      <header className="mp-head">
+      <header className="mp-head mp-menu-hero">
+        <svg
+          className="mp-feather-motif"
+          viewBox="0 0 48 48"
+          width="44"
+          height="44"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M40 7C27 9 16 18 13 32l7 4c5-11 12-18 20-21-6 5-12 12-16 21 7-1 12-4 15-10 4-6 4-12 1-19Z"
+            fill="#c75b45"
+          />
+          <path
+            d="M9 42c4-11 11-19 21-25"
+            fill="none"
+            stroke="#47653c"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
         <p className="mp-kicker">Mots mêlés du bout des doigts</p>
         <h1>Mots à Plumer</h1>
         <p className="mp-tagline">La grille qui picore les lettres.</p>
@@ -48,7 +75,27 @@ export function MenuScreen({
         Glissez du doigt d'une lettre à l'autre pour tracer un mot, ou touchez le début puis la fin, au doigt
         comme au clavier.
       </p>
-      <div className="mp-actions">
+      <div className="mp-day-card">
+        <img
+          className="mp-theme-thumb mp-day-thumb"
+          src={illustrationUrl(dailyTheme)}
+          alt=""
+          width={96}
+          height={96}
+          decoding="async"
+        />
+        <div className="mp-day-body">
+          <p className="mp-day-kicker">Grille du jour</p>
+          <p className="mp-day-date">{dateLabel}</p>
+          <p className="mp-daily-note">
+            Aujourd'hui : {dailyTheme.title} · {dailyStatus}
+          </p>
+          <p className="mp-day-streak">
+            Série : {streak} jour{streak > 1 ? "s" : ""}
+          </p>
+        </div>
+      </div>
+      <div className="mp-actions mp-menu-actions">
         <button
           ref={menuPrimaryRef}
           type="button"
@@ -66,19 +113,6 @@ export function MenuScreen({
             Reprendre la grille
           </button>
         )}
-      </div>
-      <div className="mp-day-card">
-        <img
-          className="mp-theme-thumb mp-day-thumb"
-          src={illustrationUrl(dailyTheme)}
-          alt=""
-          width={96}
-          height={96}
-          decoding="async"
-        />
-        <p className="mp-daily-note">
-          Aujourd'hui : {dailyTheme.title} · {dailyStatus}
-        </p>
       </div>
       {menuAlert && (
         <p className="mp-alert" role="alert">
