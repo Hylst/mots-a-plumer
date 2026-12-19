@@ -8,6 +8,7 @@ import {
 } from "./grid";
 
 export const SAVE_KEY = "mots-a-plumer-v1";
+export const DEFAULT_VOLUME = 60;
 
 const MAX_COUNTER = 1_000_000;
 const MAX_TIME_MS = 86_400_000;
@@ -63,6 +64,8 @@ export interface CurrentPuzzle {
 export interface SaveData {
   version: 2;
   soundEnabled: boolean;
+  volume: number;
+  ambienceEnabled: boolean;
   stats: SaveStats;
   themes: Record<string, ThemeProgress>;
   daily: DailyState;
@@ -86,6 +89,8 @@ export function defaultSave(): SaveData {
   return {
     version: 2,
     soundEnabled: true,
+    volume: DEFAULT_VOLUME,
+    ambienceEnabled: true,
     stats: { completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 },
     themes: defaultThemes(),
     daily: { lastDate: null, streak: 0, bestStreak: 0, history: [] },
@@ -289,16 +294,25 @@ function normalizeLegacyDaily(raw: unknown): DailyState {
   };
 }
 
+function normalizeVolume(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_VOLUME;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
 export function normalizeSave(raw: unknown): SaveData {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return defaultSave();
   const data = raw as Record<string, unknown>;
   const stats =
     data.stats && typeof data.stats === "object" ? (data.stats as Record<string, unknown>) : {};
   const soundEnabled = typeof data.soundEnabled === "boolean" ? data.soundEnabled : true;
+  const volume = normalizeVolume(data.volume);
+  const ambienceEnabled = typeof data.ambienceEnabled === "boolean" ? data.ambienceEnabled : true;
   if (data.version === 2) {
     return {
       version: 2,
       soundEnabled,
+      volume,
+      ambienceEnabled,
       stats: {
         completed: explicitCount(stats.completed),
         words: explicitCount(stats.words),
@@ -315,6 +329,8 @@ export function normalizeSave(raw: unknown): SaveData {
   return {
     version: 2,
     soundEnabled,
+    volume,
+    ambienceEnabled,
     stats: {
       completed: explicitCount(stats.completed),
       words: explicitCount(stats.words),

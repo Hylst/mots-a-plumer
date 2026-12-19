@@ -20,6 +20,8 @@ describe("sauvegarde de Mots a Plumer", () => {
     const base = defaultSave();
     expect(base.version).toBe(2);
     expect(base.soundEnabled).toBe(true);
+    expect(base.volume).toBe(60);
+    expect(base.ambienceEnabled).toBe(true);
     expect(base.stats).toEqual({ completed: 0, words: 0, perfect: 0, hintsUsed: 0, noHint: 0 });
     expect(base.daily).toEqual({ lastDate: null, streak: 0, bestStreak: 0, history: [] });
     expect(base.achievements).toEqual([]);
@@ -276,6 +278,46 @@ describe("sauvegarde de Mots a Plumer", () => {
     expect(filtered.current?.difficulty).toBe("medium");
     expect(filtered.current?.seedKey).toBe("free-0");
     expect(filtered.current?.found).toEqual(["RADIS"]);
+  });
+
+  it("normalise les reglages audio et retombe sur les defauts", () => {
+    expect(normalizeSave({ version: 2 }).volume).toBe(60);
+    expect(normalizeSave({ version: 2 }).ambienceEnabled).toBe(true);
+    expect(normalizeSave({ version: 2, volume: Number.NaN }).volume).toBe(60);
+    expect(normalizeSave({ version: 2, volume: "70" }).volume).toBe(60);
+    expect(normalizeSave({ version: 2, volume: -20 }).volume).toBe(0);
+    expect(normalizeSave({ version: 2, volume: 250 }).volume).toBe(100);
+    expect(normalizeSave({ version: 2, volume: 42.6 }).volume).toBe(43);
+    expect(normalizeSave({ version: 2, volume: 0 }).volume).toBe(0);
+    expect(normalizeSave({ version: 2, ambienceEnabled: "non" }).ambienceEnabled).toBe(true);
+    expect(normalizeSave({ version: 2, ambienceEnabled: false }).ambienceEnabled).toBe(false);
+    const migrated = normalizeSave({ version: 1, volume: 35, ambienceEnabled: false });
+    expect(migrated.volume).toBe(35);
+    expect(migrated.ambienceEnabled).toBe(false);
+    expect(migrated.version).toBe(2);
+  });
+
+  it("conserve les reglages audio dans les sauvegardes existantes et l'aller-retour", () => {
+    const storage = memoryStorage({
+      [SAVE_KEY]: JSON.stringify({
+        version: 2,
+        soundEnabled: false,
+        stats: { completed: 3, words: 12, perfect: 1, hintsUsed: 2, noHint: 2 },
+        achievements: ["first-grid"],
+      }),
+    });
+    const loaded = loadSave(storage);
+    expect(loaded.soundEnabled).toBe(false);
+    expect(loaded.stats.completed).toBe(3);
+    expect(loaded.volume).toBe(60);
+    expect(loaded.ambienceEnabled).toBe(true);
+    expect(loaded.achievements).toEqual(["first-grid"]);
+
+    const custom = { ...defaultSave(), volume: 35, ambienceEnabled: false };
+    persistSave(custom, storage);
+    const roundTrip = loadSave(storage);
+    expect(roundTrip.volume).toBe(35);
+    expect(roundTrip.ambienceEnabled).toBe(false);
   });
 
   it("persiste une forme normalisee et resiste a un stockage en panne", () => {
