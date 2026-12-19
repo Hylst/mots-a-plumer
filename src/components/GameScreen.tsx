@@ -18,6 +18,7 @@ interface GameScreenProps {
   hintsLeft: number;
   message: string;
   completed: boolean;
+  settingsOpen: boolean;
   soundLabel: string;
   hintCells: string[];
   selection: Cell[];
@@ -29,6 +30,7 @@ interface GameScreenProps {
   cellRefs: RefObject<Record<string, HTMLButtonElement | null>>;
   onGoMenu: () => void;
   onToggleSound: () => void;
+  onOpenSettings: () => void;
   onHint: () => void;
   onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void;
@@ -47,6 +49,7 @@ export function GameScreen({
   hintsLeft,
   message,
   completed,
+  settingsOpen,
   soundLabel,
   hintCells,
   selection,
@@ -58,6 +61,7 @@ export function GameScreen({
   cellRefs,
   onGoMenu,
   onToggleSound,
+  onOpenSettings,
   onHint,
   onPointerDown,
   onPointerMove,
@@ -82,7 +86,7 @@ export function GameScreen({
   const hintKeys = new Set(hintCells);
   return (
     <main className="mp-app mp-game">
-      <header className="mp-game-head" inert={completed ? true : undefined}>
+      <header className="mp-game-head" inert={completed || settingsOpen ? true : undefined}>
         <button type="button" className="mp-btn small" onClick={onGoMenu}>
           Menu
         </button>
@@ -108,7 +112,7 @@ export function GameScreen({
         </button>
       </header>
 
-      <div className="mp-play" inert={completed ? true : undefined}>
+      <div className="mp-play" inert={completed || settingsOpen ? true : undefined}>
         <div className="mp-board">
           <div className="mp-grid-wrap">
             <div
@@ -176,14 +180,19 @@ export function GameScreen({
             <span className="mp-count" data-testid="found-count">
               Trouvés : {found.length} / {grid.words.length}
             </span>
-            <button
-              type="button"
-              className="mp-btn small"
-              onClick={onHint}
-              disabled={completed || hintsLeft <= 0}
-            >
-              Indice ({hintsLeft})
-            </button>
+            <div className="mp-game-info-buttons">
+              <button
+                type="button"
+                className="mp-btn small"
+                onClick={onHint}
+                disabled={completed || hintsLeft <= 0}
+              >
+                Indice ({hintsLeft})
+              </button>
+              <button type="button" className="mp-btn small" onClick={onOpenSettings}>
+                Réglages
+              </button>
+            </div>
           </div>
 
           <ul className="mp-words" aria-label="Mots à trouver">

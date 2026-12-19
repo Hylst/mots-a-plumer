@@ -12,12 +12,14 @@ interface MenuScreenProps {
   dailyDoneToday: boolean;
   menuAlert: string;
   soundLabel: string;
+  settingsOpen: boolean;
   menuPrimaryRef: RefObject<HTMLButtonElement | null>;
   menuWordBookRef: RefObject<HTMLButtonElement | null>;
   onDaily: () => void;
   onFree: () => void;
   onResume: () => void;
   onToggleSound: () => void;
+  onOpenSettings: () => void;
   onWordBook: () => void;
 }
 
@@ -28,12 +30,14 @@ export function MenuScreen({
   dailyDoneToday,
   menuAlert,
   soundLabel,
+  settingsOpen,
   menuPrimaryRef,
   menuWordBookRef,
   onDaily,
   onFree,
   onResume,
   onToggleSound,
+  onOpenSettings,
   onWordBook,
 }: MenuScreenProps) {
   const dailyStatus = dailyDoneToday ? "Terminée aujourd'hui, rejouer en entraînement" : "À jouer aujourd'hui";
@@ -44,7 +48,7 @@ export function MenuScreen({
   });
   const streak = displayStreak(save.daily, todayKey);
   return (
-    <main className="mp-app mp-menu">
+    <main className="mp-app mp-menu" inert={settingsOpen ? true : undefined}>
       <header className="mp-head mp-menu-hero">
         <svg
           className="mp-feather-motif"
@@ -124,6 +128,9 @@ export function MenuScreen({
         <button type="button" className="mp-btn small" onClick={onToggleSound}>
           {soundLabel}
         </button>
+        <button type="button" className="mp-btn small" onClick={onOpenSettings}>
+          Réglages
+        </button>
         <button ref={menuWordBookRef} type="button" className="mp-btn small" onClick={onWordBook}>
           Carnet de mots
         </button>
@@ -131,6 +138,9 @@ export function MenuScreen({
       <TrophyList unlocked={save.achievements} />
       <footer className="mp-credit">
         Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes et illustrations générés par IA.
+        <span className="mp-credit-audio">
+          Sons synthétisés en Web Audio. Ambiances générées par IA et orchestrées localement.
+        </span>
       </footer>
     </main>
   );

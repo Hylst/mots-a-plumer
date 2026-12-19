@@ -219,6 +219,11 @@ button {
   color: #58472b;
 }
 
+.mp-credit-audio {
+  display: block;
+  margin-top: 2px;
+}
+
 /* ---------- menu enrichi, choix et trophees ---------- */
 .mp-summary {
   width: min(100%, 620px);
@@ -903,6 +908,13 @@ button {
   gap: 8px;
 }
 
+.mp-game-info-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .mp-play {
   width: 100%;
   flex: 1;
@@ -1146,6 +1158,106 @@ button {
   font-size: 15px;
   line-height: 1.45;
   color: #3d4a32;
+}
+
+/* ---------- dialogues partages (reglages, aide) ---------- */
+.mp-modal {
+  width: min(420px, 100%);
+  text-align: left;
+  outline: none;
+}
+
+.mp-modal h2 {
+  margin: 0 0 6px;
+  text-align: center;
+}
+
+.mp-modal .mp-overlay-text {
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.mp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mp-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-setting-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid rgba(44, 67, 37, 0.32);
+  background: rgba(255, 252, 244, 0.92);
+  color: var(--mp-ink);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.mp-setting-toggle:hover,
+.mp-setting-toggle:focus-visible {
+  background: #ffffff;
+  outline: 2px solid #3d5733;
+  outline-offset: 2px;
+}
+
+.mp-setting-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #8c7a52;
+  background: #efe4c8;
+  color: #4a3c1f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mp-setting-toggle[aria-pressed="true"] .mp-setting-state {
+  border-color: #2c4226;
+  background: #47653c;
+  color: #fff8ea;
+}
+
+.mp-setting-volume {
+  border: 2px solid rgba(44, 67, 37, 0.24);
+  border-radius: 12px;
+  padding: 10px 14px 8px;
+  background: rgba(255, 252, 244, 0.92);
+}
+
+.mp-setting-volume-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--mp-ink);
+}
+
+.mp-setting-volume input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 2px 0 0;
+  accent-color: #47653c;
+  cursor: pointer;
+}
+
+.mp-modal-actions {
+  margin-top: 2px;
 }
 
 @media (max-height: 620px) and (min-aspect-ratio: 1/1) {

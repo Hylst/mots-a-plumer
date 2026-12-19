@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 import { EndDialog, type GameResult } from "./components/EndDialog";
 import { GameScreen } from "./components/GameScreen";
 import { MenuScreen } from "./components/MenuScreen";
+import { SettingsDialog } from "./components/SettingsDialog";
 import { ThemePicker } from "./components/ThemePicker";
 import { WordBookScreen } from "./components/WordBookScreen";
 import { MotsAudio } from "./game/audio";
@@ -87,6 +88,7 @@ export default function App() {
   const [chosenDifficulty, setChosenDifficulty] = useState<DifficultyId>("medium");
   const [selection, setSelection] = useState<Cell[]>([]);
   const [pendingStart, setPendingStart] = useState<Cell | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [focusCell, setFocusCell] = useState<Cell>({ r: 0, c: 0 });
   const [hintCells, setHintCells] = useState<string[]>([]);
   const [message, setMessage] = useState("");
@@ -107,6 +109,9 @@ export default function App() {
   const burstTimerRef = useRef<number | null>(null);
   const accumulatedRef = useRef(0);
   const segmentStartRef = useRef<number | null>(null);
+  const settingsTriggerRef = useRef<HTMLElement | null>(null);
+  const settingsWasOpenRef = useRef(false);
+  const lastHoverKeyRef = useRef<string | null>(null);
 
   if (!audioRef.current) audioRef.current = new MotsAudio();
 
@@ -152,8 +157,37 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    audioRef.current?.setEnabled(save.soundEnabled);
-  }, [save.soundEnabled]);
+    audioRef.current?.setSettings({
+      enabled: save.soundEnabled,
+      volume: save.volume,
+      ambienceEnabled: save.ambienceEnabled,
+    });
+  }, [save.soundEnabled, save.volume, save.ambienceEnabled]);
+
+  useEffect(() => {
+    const unlock = () => {
+      audioRef.current?.unlock();
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      window.removeEventListener("touchstart", unlock, true);
+    };
+    window.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+    window.addEventListener("keydown", unlock, { capture: true, passive: true });
+    window.addEventListener("touchstart", unlock, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+      window.removeEventListener("touchstart", unlock, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      audioRef.current?.handleVisibility(document.visibilityState === "hidden");
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -162,6 +196,28 @@ export default function App() {
       audioRef.current?.dispose();
     };
   }, []);
+
+  const ambienceKey = screen === "playing" && game
+    ? game.grid.theme.ambience
+    : screen === "themes"
+      ? THEMES[chosenThemeIndex].ambience
+      : null;
+
+  useEffect(() => {
+    audioRef.current?.setAmbience(ambienceKey);
+  }, [ambienceKey]);
+
+  useEffect(() => {
+    if (settingsOpen) {
+      settingsWasOpenRef.current = true;
+      return;
+    }
+    if (settingsWasOpenRef.current) {
+      settingsWasOpenRef.current = false;
+      settingsTriggerRef.current?.focus();
+      settingsTriggerRef.current = null;
+    }
+  }, [settingsOpen]);
 
   const chronoPlayingId = screen === "playing" && game && !game.result ? game.id : null;
 
@@ -280,10 +336,25 @@ export default function App() {
 
   const toggleSound = () => {
     const next = normalizeSave({ ...saveRef.current, soundEnabled: !saveRef.current.soundEnabled });
-    audioRef.current?.setEnabled(next.soundEnabled);
+    audioRef.current?.setSettings({
+      enabled: next.soundEnabled,
+      volume: next.volume,
+      ambienceEnabled: next.ambienceEnabled,
+    });
     applySave(next);
     audioRef.current?.click();
   };
+
+  const openSettings = () => {
+    const active = document.activeElement;
+    settingsTriggerRef.current = active instanceof HTMLElement ? active : null;
+    audioRef.current?.click();
+    setSettingsOpen(true);
+  };
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+  }, []);
 
   const startPuzzle = (options: StartPuzzleOptions) => {
     const { id, mode: nextMode, themeIndex, difficulty, seedKey, training: nextTraining, resume } = options;
@@ -506,7 +577,7 @@ export default function App() {
     const already = matchWord(currentGrid, cells, active.found);
     if (already) {
       setMessage("Déjà trouvé !");
-      audioRef.current?.click();
+      audioRef.current?.alreadyFound();
       return;
     }
     const mistakes = active.mistakes + 1;
@@ -519,14 +590,14 @@ export default function App() {
     audioRef.current?.miss();
   };
 
-  const activateCell = (cell: Cell) => {
+  const activateCell = (cell: Cell, silent = false) => {
     const active = gameRef.current;
     if (!active || active.result) return;
     clearHint();
     if (!pendingStart) {
       setPendingStart(cell);
       setSelection([cell]);
-      audioRef.current?.click();
+      if (!silent) audioRef.current?.tap();
       return;
     }
     if (pendingStart.r === cell.r && pendingStart.c === cell.c) {
@@ -559,7 +630,9 @@ export default function App() {
       /* pointeur sans capture */
     }
     clearHint();
+    lastHoverKeyRef.current = cellKey(cell);
     setSelection([cell]);
+    audioRef.current?.tap();
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -570,6 +643,11 @@ export default function App() {
     if (!cell) return;
     event.preventDefault();
     if (cell.r !== pointer.start.r || cell.c !== pointer.start.c) setPendingStart(null);
+    const key = cellKey(cell);
+    if (key !== lastHoverKeyRef.current) {
+      lastHoverKeyRef.current = key;
+      audioRef.current?.tick();
+    }
     setSelection(lineCells(pointer.start, cell));
   };
 
@@ -578,11 +656,12 @@ export default function App() {
     const pointer = pointerRef.current;
     if (!pointer || pointer.id !== event.pointerId || !active || active.result) return;
     pointerRef.current = null;
+    lastHoverKeyRef.current = null;
     const cell = boardCell(event) ?? pointer.start;
     const cells = lineCells(pointer.start, cell);
     setSelection([]);
     if (cells.length === 1) {
-      activateCell(pointer.start);
+      activateCell(pointer.start, true);
       return;
     }
     setPendingStart(null);
@@ -592,6 +671,7 @@ export default function App() {
   const handlePointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerRef.current?.id !== event.pointerId) return;
     pointerRef.current = null;
+    lastHoverKeyRef.current = null;
     setSelection([]);
   };
 
@@ -683,21 +763,28 @@ export default function App() {
 
   if (screen === "menu") {
     return (
-      <MenuScreen
-        save={save}
-        todayKey={todayKey}
-        dailyTheme={THEMES[dailyThemeIndex()]}
-        dailyDoneToday={isDailyDone(save, todayKey)}
-        menuAlert={menuAlert}
-        soundLabel={soundLabel}
-        menuPrimaryRef={menuPrimaryRef}
-        menuWordBookRef={menuWordBookRef}
-        onDaily={startDaily}
-        onFree={openThemes}
-        onResume={resumePuzzle}
-        onToggleSound={toggleSound}
-        onWordBook={openWordBookFromMenu}
-      />
+      <>
+        <MenuScreen
+          save={save}
+          todayKey={todayKey}
+          dailyTheme={THEMES[dailyThemeIndex()]}
+          dailyDoneToday={isDailyDone(save, todayKey)}
+          menuAlert={menuAlert}
+          soundLabel={soundLabel}
+          settingsOpen={settingsOpen}
+          menuPrimaryRef={menuPrimaryRef}
+          menuWordBookRef={menuWordBookRef}
+          onDaily={startDaily}
+          onFree={openThemes}
+          onResume={resumePuzzle}
+          onToggleSound={toggleSound}
+          onOpenSettings={openSettings}
+          onWordBook={openWordBookFromMenu}
+        />
+        {settingsOpen && (
+          <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />
+        )}
+      </>
     );
   }
 
@@ -739,56 +826,61 @@ export default function App() {
   const pendingKey = pendingStart ? cellKey(pendingStart) : "";
 
   return (
-    <GameScreen
-      grid={game.grid}
-      training={game.training}
-      found={game.found}
-      hintsLeft={hintsLeft}
-      message={message}
-      completed={completed}
-      soundLabel={soundLabel}
-      hintCells={hintCells}
-      selection={selection}
-      burst={burst}
-      selectedKeys={selectedKeys}
-      pendingKey={pendingKey}
-      focusCell={focusCell}
-      gridRef={gridRef}
-      cellRefs={cellRefs}
-      onGoMenu={() => goMenu(true)}
-      onToggleSound={toggleSound}
-      onHint={showHint}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onGridKeyDown={handleGridKeyDown}
-      onFocusCell={setFocusCell}
-      onCellActivate={activateCell}
-    >
-      {completed && result && (
-        <EndDialog
-          result={result}
-          primaryLabel={dialogPrimaryLabel}
-          onPrimary={() => {
-            if (game.mode === "free") {
-              audioRef.current?.next();
-              startFree(nextFreeIndex, game.difficulty);
-            } else {
-              openThemes();
-            }
-          }}
-          onWordBook={() => {
-            audioRef.current?.click();
-            wordbookReturnRef.current = "end";
-            setScreen("wordbook");
-          }}
-          onReplay={startDaily}
-          onMenu={() => goMenu(true)}
-          panelRef={panelRef}
-          onKeyDown={handleDialogKeyDown}
-        />
-      )}
-    </GameScreen>
+    <>
+      <GameScreen
+        grid={game.grid}
+        training={game.training}
+        found={game.found}
+        hintsLeft={hintsLeft}
+        message={message}
+        completed={completed}
+        settingsOpen={settingsOpen}
+        soundLabel={soundLabel}
+        hintCells={hintCells}
+        selection={selection}
+        burst={burst}
+        selectedKeys={selectedKeys}
+        pendingKey={pendingKey}
+        focusCell={focusCell}
+        gridRef={gridRef}
+        cellRefs={cellRefs}
+        onGoMenu={() => goMenu(true)}
+        onToggleSound={toggleSound}
+        onOpenSettings={openSettings}
+        onHint={showHint}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onGridKeyDown={handleGridKeyDown}
+        onFocusCell={setFocusCell}
+        onCellActivate={activateCell}
+      >
+        {completed && result && (
+          <EndDialog
+            result={result}
+            primaryLabel={dialogPrimaryLabel}
+            onPrimary={() => {
+              if (game.mode === "free") {
+                audioRef.current?.next();
+                startFree(nextFreeIndex, game.difficulty);
+              } else {
+                openThemes();
+              }
+            }}
+            onWordBook={() => {
+              audioRef.current?.click();
+              wordbookReturnRef.current = "end";
+              setScreen("wordbook");
+            }}
+            onReplay={startDaily}
+            onMenu={() => goMenu(true)}
+            panelRef={panelRef}
+            onKeyDown={handleDialogKeyDown}
+          />
+        )}
+      </GameScreen>
+      {settingsOpen && <SettingsDialog save={save} onChange={applySave} onClose={closeSettings} />}
+    </>
   );
 }

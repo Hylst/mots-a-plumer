@@ -45,6 +45,12 @@ for (const viewport of VIEWPORTS) {
       await page.goto("./");
       const menu = await new AxeBuilder({ page }).analyze();
       expect(menu.violations).toEqual([]);
+      await page.getByRole("button", { name: "Réglages", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Réglages" })).toBeVisible();
+      const settings = await new AxeBuilder({ page }).analyze();
+      expect(settings.violations).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Réglages" })).toHaveCount(0);
       await page.getByRole("button", { name: "Carnet de mots", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
       const emptyWordbook = await new AxeBuilder({ page }).analyze();
