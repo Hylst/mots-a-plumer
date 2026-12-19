@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dragPlacement, findPlacementsInDom, startFree, trackErrors } from "./helpers";
+import { completeGrid, dragPlacement, findPlacementsInDom, startFree, trackErrors } from "./helpers";
 
 const COLORS = ["#47653c", "#c75b45", "#2f7d78", "#8f5f12", "#6d3f6f", "#3d5b86"];
 
@@ -200,4 +200,66 @@ test("mouvement reduit : pas de plumes et pas d'animation", async ({ browser }) 
   expect(tracker.errors).toEqual([]);
   expect(tracker.external).toEqual([]);
   await context.close();
+});
+
+test("les illustrations des themes sont integrees sans masquer les lettres", async ({ page }) => {
+  const tracker = await trackErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("./");
+  const dayThumb = page.locator(".mp-day-thumb").first();
+  await expect(dayThumb).toHaveAttribute("alt", "");
+  await expect
+    .poll(() => dayThumb.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Partie libre", exact: true }).click();
+  const cards = page.locator(".mp-theme-card");
+  await expect(cards).toHaveCount(12);
+  for (let index = 0; index < 12; index += 1) {
+    const card = cards.nth(index);
+    const image = card.locator("img");
+    await expect(image).toHaveCount(1);
+    await expect(image).toHaveAttribute("alt", "");
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(card).toHaveAttribute("aria-pressed", /^(true|false)$/);
+    const text = await card.innerText();
+    expect(text.trim().length).toBeGreaterThan(0);
+  }
+  await cards.filter({ hasText: "Le potager" }).first().click();
+  await page.getByRole("button", { name: "Moyen", exact: true }).click();
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  const board = await page.evaluate(() => ({
+    images: document.querySelectorAll(".mp-board img").length,
+    gridBackground: getComputedStyle(document.querySelector(".mp-grid")!).backgroundImage,
+  }));
+  expect(board.images).toBe(0);
+  expect(board.gridBackground).toBe("none");
+  await completeGrid(page);
+  const dialog = page.getByRole("dialog", { name: "Grille terminée" });
+  await expect(dialog).toBeVisible();
+  const panelThumb = dialog.locator(".mp-panel-thumb");
+  await expect(panelThumb).toHaveCount(1);
+  await expect(panelThumb).toHaveAttribute("alt", "");
+  await expect
+    .poll(() => panelThumb.evaluate((node) => (node as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  await dialog.getByRole("button", { name: "Carnet de mots", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Carnet de mots" })).toBeVisible();
+  await expect(page.locator(".mp-wordbook-theme")).toHaveCount(12);
+  await expect(page.locator(".mp-wordbook-theme .mp-wordbook-thumb")).toHaveCount(12);
+  await expect
+    .poll(() =>
+      page.locator(".mp-wordbook-thumb").evaluateAll(
+        (images) =>
+          images.filter((image) => {
+            const img = image as HTMLImageElement;
+            return img.complete && img.naturalWidth > 0 && img.getAttribute("alt") === "";
+          }).length,
+      ),
+    )
+    .toBe(12);
+  expect(tracker.errors).toEqual([]);
+  expect(tracker.external).toEqual([]);
 });

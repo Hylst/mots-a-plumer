@@ -344,9 +344,12 @@ button {
 
 .mp-wordbook-theme-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+}
+
+.mp-wordbook-theme-head .mp-wordbook-count {
+  margin-left: auto;
 }
 
 .mp-wordbook-theme h2 {
@@ -567,6 +570,51 @@ button {
 
 .mp-theme-card:active {
   transform: translateY(2px);
+}
+
+.mp-theme-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: #ece0c6;
+}
+
+.mp-day-card {
+  width: min(100%, 520px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(71, 101, 60, 0.24);
+  background: rgba(255, 252, 244, 0.86);
+  box-shadow: 0 2px 0 rgba(58, 48, 25, 0.14);
+  text-align: left;
+}
+
+.mp-day-thumb {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+}
+
+.mp-day-card .mp-daily-note {
+  margin: 0;
+}
+
+.mp-panel-thumb {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 8px;
+}
+
+.mp-wordbook-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
 }
 
 .mp-theme-title {

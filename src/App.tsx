@@ -456,6 +456,7 @@ export default function App() {
         mistakes: active.mistakes,
         unlocked,
         mode: active.mode,
+        themeId: active.grid.theme.id,
         themeTitle: active.grid.theme.title,
         difficulty: active.difficulty,
         training: active.training,
@@ -684,7 +685,7 @@ export default function App() {
       <MenuScreen
         save={save}
         todayKey={todayKey}
-        dailyThemeTitle={THEMES[dailyThemeIndex()].title}
+        dailyTheme={THEMES[dailyThemeIndex()]}
         dailyDoneToday={isDailyDone(save, todayKey)}
         menuAlert={menuAlert}
         soundLabel={soundLabel}

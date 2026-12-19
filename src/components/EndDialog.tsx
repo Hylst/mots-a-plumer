@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { DIFFICULTIES, type DifficultyId } from "../game/grid";
+import { illustrationUrl } from "../game/content";
+import { DIFFICULTIES, THEMES, type DifficultyId } from "../game/grid";
 import { ACHIEVEMENTS, formatDuration, type Stars } from "../game/progress";
 import { FeatherRain } from "./Feathers";
 
@@ -10,6 +11,7 @@ export interface GameResult {
   mistakes: number;
   unlocked: string[];
   mode: "daily" | "free";
+  themeId: string;
   themeTitle: string;
   difficulty: DifficultyId;
   training: boolean;
@@ -39,6 +41,7 @@ export function EndDialog({
 }: EndDialogProps) {
   const starsLabel = `${result.stars} étoile${result.stars > 1 ? "s" : ""} sur 3`;
   const unlockedTitles = ACHIEVEMENTS.filter((achievement) => result.unlocked.includes(achievement.id));
+  const theme = THEMES.find((item) => item.id === result.themeId);
   return (
     <div
       className="mp-overlay"
@@ -51,6 +54,16 @@ export function EndDialog({
       <div className="mp-panel" ref={panelRef}>
         <FeatherRain />
         <div className="mp-panel-content">
+        {theme && (
+          <img
+            className="mp-theme-thumb mp-panel-thumb"
+            src={illustrationUrl(theme)}
+            alt=""
+            width={96}
+            height={96}
+            decoding="async"
+          />
+        )}
         <p className="mp-kicker">
           {result.themeTitle} · {DIFFICULTIES[result.difficulty].label}
         </p>

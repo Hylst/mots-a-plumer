@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { illustrationUrl } from "../game/content";
 import { DIFFICULTIES, DIFFICULTY_ORDER, THEMES, type DifficultyId } from "../game/grid";
 import type { SaveData } from "../game/save";
 
@@ -51,6 +52,15 @@ export function ThemePicker({
                 aria-pressed={chosenThemeIndex === index}
                 onClick={() => onChooseTheme(index)}
               >
+                <img
+                  className="mp-theme-thumb"
+                  src={illustrationUrl(theme)}
+                  alt=""
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <span className="mp-theme-title">{theme.title}</span>
                 <span className="mp-theme-meta">Terminées : {completed}</span>
                 <span

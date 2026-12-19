@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { illustrationUrl, type Theme } from "../game/content";
 import type { SaveData } from "../game/save";
 import { StatsSummary } from "./StatsSummary";
 import { TrophyList } from "./TrophyList";
@@ -6,7 +7,7 @@ import { TrophyList } from "./TrophyList";
 interface MenuScreenProps {
   save: SaveData;
   todayKey: string;
-  dailyThemeTitle: string;
+  dailyTheme: Theme;
   dailyDoneToday: boolean;
   menuAlert: string;
   soundLabel: string;
@@ -22,7 +23,7 @@ interface MenuScreenProps {
 export function MenuScreen({
   save,
   todayKey,
-  dailyThemeTitle,
+  dailyTheme,
   dailyDoneToday,
   menuAlert,
   soundLabel,
@@ -66,9 +67,19 @@ export function MenuScreen({
           </button>
         )}
       </div>
-      <p className="mp-daily-note">
-        Aujourd'hui : {dailyThemeTitle} · {dailyStatus}
-      </p>
+      <div className="mp-day-card">
+        <img
+          className="mp-theme-thumb mp-day-thumb"
+          src={illustrationUrl(dailyTheme)}
+          alt=""
+          width={96}
+          height={96}
+          decoding="async"
+        />
+        <p className="mp-daily-note">
+          Aujourd'hui : {dailyTheme.title} · {dailyStatus}
+        </p>
+      </div>
       {menuAlert && (
         <p className="mp-alert" role="alert">
           {menuAlert}

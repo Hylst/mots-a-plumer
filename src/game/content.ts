@@ -269,3 +269,15 @@ export const THEMES: Theme[] = [
 export function definitionOf(theme: Theme, word: string): string {
   return theme.definitions[word] ?? "";
 }
+
+const BASE_URL = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL;
+const BASE_PATH = (BASE_URL || "/mots-a-plumer/").replace(/\/+$/, "");
+
+export function assetUrl(path: string): string {
+  const clean = path.replace(/^\/+/, "");
+  return clean ? `${BASE_PATH}/${clean}` : `${BASE_PATH}/`;
+}
+
+export function illustrationUrl(theme: Theme): string {
+  return assetUrl(theme.illustration);
+}

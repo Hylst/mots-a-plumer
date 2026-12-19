@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { THEMES as CONTENT_THEMES, definitionOf } from "./content";
+import { THEMES as CONTENT_THEMES, assetUrl, definitionOf, illustrationUrl } from "./content";
 import { THEMES } from "./grid";
 
 const EXPECTED: { id: string; title: string; ambience: string; accent: string }[] = [
@@ -83,6 +83,18 @@ describe("contenu de Mots a Plumer", () => {
     }
     expect(definitionOf(byId.get("marche")!, "POMME").length).toBeGreaterThan(0);
     expect(definitionOf(byId.get("verger")!, "POMME").length).toBeGreaterThan(0);
+  });
+
+  it("construit les URL locales des illustrations", () => {
+    for (const theme of CONTENT_THEMES) {
+      const url = illustrationUrl(theme);
+      expect(url.endsWith(`themes/${theme.id}.webp`)).toBe(true);
+      expect(url).not.toContain("//");
+      expect(url).toBe(assetUrl(theme.illustration));
+    }
+    expect(assetUrl("/themes/potager.webp")).toBe(assetUrl("themes/potager.webp"));
+    expect(assetUrl("audio/pluie.mp3").endsWith("audio/pluie.mp3")).toBe(true);
+    expect(assetUrl("")).not.toContain("//");
   });
 
   it("ajoute les themes Le verger et La musique avec les mots prevus", () => {
