@@ -6,6 +6,7 @@ mots-a-plumer-game-development/
 │   ├── a11y.spec.ts                 # audits axe-core, dialogue, carnet et clavier
 │   ├── helpers.ts                   # choix, glisser, placements lus dans le DOM et suivi des erreurs
 │   ├── lot2.spec.ts                 # définitions, carnet depuis le menu et la fin de grille
+│   ├── lot3.spec.ts                 # tracés, plumes, illustrations, refonte, partage et rejouer
 │   └── mots-a-plumer.spec.ts        # parcours, difficultés, indices, série, migration et mises en page
 ├── public/
 │   ├── apple-touch-icon.png         # icône Apple 180 x 180
@@ -16,25 +17,33 @@ mots-a-plumer-game-development/
 ├── src/
 │   ├── App.tsx                      # écrans, moteur de partie, chrono et sauvegarde
 │   ├── components/
-│   │   ├── EndDialog.tsx            # dialogue de fin, carnet et piège de focus
-│   │   ├── GameScreen.tsx           # grille, mots, indices et commandes
-│   │   ├── MenuScreen.tsx           # accueil enrichi, reprise et carnet
-│   │   ├── StatsSummary.tsx         # compteurs, série et bande des sept jours
+│   │   ├── EndDialog.tsx            # dialogue de fin, partage, rejouer et piège de focus
+│   │   ├── Feathers.tsx             # gerbe de plumes et pluie de fin de grille
+│   │   ├── GameScreen.tsx           # en-tête compact, grille, tracés, mots et indices
+│   │   ├── MenuScreen.tsx           # accueil refondu, carte du jour et reprise
+│   │   ├── StatsSummary.tsx         # ligne de statistiques et bande des sept jours
+│   │   ├── TraceLayer.tsx           # tracés colorés superposés à la grille
 │   │   ├── ThemePicker.tsx          # choix du thème et de la difficulté
 │   │   ├── TrophyList.tsx           # dix trophées et état
 │   │   └── WordBookScreen.tsx       # carnet de mots et définitions découvertes
 │   ├── game/
 │   │   ├── audio.ts                 # sons synthétisés en Web Audio
-│   │   ├── content.ts               # douze thèmes, métadonnées et cent vingt définitions
+│   │   ├── brandAssets.test.ts      # tests Vitest des dimensions des images de marque
+│   │   ├── content.ts               # douze thèmes, métadonnées, cent vingt définitions et URLs
 │   │   ├── content.test.ts          # tests Vitest du contenu et des illustrations
 │   │   ├── grid.ts                  # difficultés, générateur déterministe et tracés
 │   │   ├── grid.test.ts             # tests Vitest des grilles
 │   │   ├── progress.ts              # étoiles, série, trophées et enregistrement
 │   │   ├── progress.test.ts         # tests Vitest de la progression
 │   │   ├── save.ts                  # sauvegarde locale version 2 et migration
-│   │   └── save.test.ts             # tests Vitest de la sauvegarde
+│   │   ├── save.test.ts             # tests Vitest de la sauvegarde
+│   │   ├── share.ts                 # texte de partage et copie presse-papiers avec repli
+│   │   ├── share.test.ts            # tests Vitest du partage
+│   │   ├── trace.ts                 # géométrie et palette des tracés
+│   │   └── trace.test.ts            # tests Vitest des tracés
 │   ├── game.css                     # styles du menu, du carnet, du choix, de la grille et du paysage
-│   └── main.tsx                     # point d'entrée
+│   ├── main.tsx                     # point d'entrée
+│   └── useReducedMotion.ts          # détection du mouvement réduit
 ├── index.html                       # SEO complet et icônes
 ├── package.json
 ├── playwright.config.ts

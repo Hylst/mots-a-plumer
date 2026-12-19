@@ -1,8 +1,14 @@
 # Fonctionnalités de Mots à Plumer
 
-## Version 1.3.0
+## Version 1.4.0
 
 - [x] Douze thèmes illustrés de dix mots et trois difficultés : Facile 7 x 7 sans diagonale, Moyen 7 x 7 tous les sens, Difficile 8 x 8
+- [x] Tracés colorés sur la grille pour la sélection et les mots trouvés, teinte des cases et pastilles avec coche
+- [x] Plumes animées à la découverte et pluie de plumes en fin de grille, respect du mouvement réduit
+- [x] Vignettes de thèmes dans le menu, le choix, le carnet et le panneau de fin
+- [x] Menu refondu avec carte du jour datée, série et ligne de statistiques, écran de jeu compact
+- [x] Panneau de fin avec copie du résultat et bouton Rejouer pour la grille du jour en entraînement
+- [x] Images de marque refaites : Open Graph 1200 x 630, icône 128 x 128, icône Apple 180 x 180, favicon 32 x 32
 - [x] Cent vingt définitions courtes, affichées à la découverte d'un mot
 - [x] Carnet de mots persistant, ouvert depuis le menu ou la fin d'une grille, avec Échap et focus restitués
 - [x] Douze illustrations WebP locales 512 x 512, poids maîtrisé et vérification OCR
@@ -20,7 +26,7 @@
 - [x] Sauvegarde version 2 migrée depuis la version 1, historique de 60 grilles du jour, données abîmées tolérées
 - [x] Menu enrichi en portrait et en paysage, cartes de thèmes en deux colonnes au-delà de 480 px, mouvement réduit
 - [x] Sons synthétisés en Web Audio et bouton son
-- [x] Tests Vitest, 32 tests Playwright, audits axe-core sur cinq écrans et CI
+- [x] Tests Vitest, 45 tests Playwright, audits axe-core sur cinq écrans et CI
 - [x] Crédits visibles et mention « Graphismes et illustrations générés par IA »
 
 ## Pistes

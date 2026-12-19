@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 - 2026-12-19
+
+- Tracés colorés superposés à la grille pour la sélection et les mots trouvés, avec teinte des cases et pastilles de mots.
+- Plumes animées à la découverte d'un mot et pluie de plumes à la fin d'une grille, coupées en mouvement réduit.
+- Illustrations des thèmes intégrées au menu, au choix des thèmes, au carnet de mots et au panneau de fin.
+- Menu et écran de jeu refondus : carte du jour datée en français, série, ligne de statistiques, en-tête compact et pastilles avec coche.
+- Panneau de fin avec partage du résultat par copie presse-papiers et bouton Rejouer pour la grille du jour en entraînement.
+- Images de marque renouvelées : image Open Graph 1200 x 630, icône 128 x 128, icône Apple 180 x 180 et favicon 32 x 32.
+- Tests Vitest des images de marque et du format de partage, 45 tests Playwright dont les cinq tailles d'écran de la refonte.
+
 ## 1.3.0 - 2026-12-19
 
 - Douze thèmes de dix mots avec leurs métadonnées, dont les nouveaux thèmes Le verger et La musique.
