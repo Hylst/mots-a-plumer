@@ -70,8 +70,7 @@ export function HelpDialog({ onClose }: HelpDialogProps) {
       <section className="mp-help-section">
         <h3>Crédits</h3>
         <p>
-          Créé par Geoffroy Streit (Hylst), avec l'assistance d'une IA. Graphismes et illustrations générés par
-          IA. Sons synthétisés en Web Audio. Ambiances générées par IA et orchestrées localement.
+          Créé par Geoffroy Streit (Hylst), avec l'assistance d'une IA. Graphismes générés par IA. Illustrations générées par IA. Sons synthétisés en Web Audio. Ambiances générées par IA et orchestrées localement.
         </p>
         <p>Code publié sous licence AGPL-3.0-or-later.</p>
       </section>

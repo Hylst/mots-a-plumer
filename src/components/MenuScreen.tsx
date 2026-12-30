@@ -151,7 +151,7 @@ export function MenuScreen({
       </div>
       <TrophyList unlocked={save.achievements} />
       <footer className="mp-credit">
-        Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes et illustrations générés par IA.
+        Créé par Geoffroy Streit (Hylst), avec l'aide d'une IA. Graphismes générés par IA. Illustrations générées par IA.
         <span className="mp-credit-audio">
           Sons synthétisés en Web Audio. Ambiances générées par IA et orchestrées localement.
         </span>
